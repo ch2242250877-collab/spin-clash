@@ -1,5 +1,3 @@
-import {RelayLink} from './relay-client.js';
-import {relayURL} from './relay-config.js';
 import {RoomLink} from './room-link.js';
 import {packet,Receiver} from './stream.js';
 const $=id=>document.getElementById(id);
@@ -22,10 +20,7 @@ export class Online{
    this.ops=ops;this.phase='idle';
    $('online').onclick=()=>this.open();
    $('roomExit').onclick=()=>this.leave();
-   $('relayMode').disabled=!relayURL;
-   $('directMode').checked=!relayURL;
-   $('relayMode').checked=!!relayURL;
-   $('hostRoom').onclick=()=>this.connect(true,($('relayMode').checked?'R':'D')+code8().slice(1));
+   $('hostRoom').onclick=()=>this.connect(true,code8());
    $('roomReady').onclick=()=>this.ready();
    $('roomCopy').onclick=()=>this.copy();
    $('roomForm').onsubmit=e=>{
@@ -41,7 +36,7 @@ export class Online{
    }
  }
  get active(){return !!this.link}
- get locked(){return this.active&&(this.holding||!!this.mine)}
+ get locked(){return this.active&&!!this.mine}
  async copy(){
    const link=location.protocol==='https:'?location.href.split('#')[0]+'#room='+this.code:this.code;
    try{
@@ -64,7 +59,6 @@ export class Online{
  close(){
    this.link?.close();this.link=null;this.phase='idle';this.mine=this.theirs=null;
    this.duel=null;this.receiver=null;
-   this.holding=false;$('netHold').hidden=true;this.ping(null);
    document.body.classList.remove('duelRoom');
    for(const id of ['lineup','scout','angle','charge'])$(id).disabled=false;
  }
@@ -74,53 +68,16 @@ export class Online{
    if(done){$('next').querySelector('span').textContent='返回大厅';return}
    this.ops.home();this.open(reason);
  }
- summary(d){
-   const {winner,reason}=d.result;
-   const left=this.host?[d.player.hp,d.enemy.hp]:[d.enemy.hp,d.player.hp];
-   const side=winner==='draw'?2:(winner==='player')===!!this.host?0:1;
-   this.mineEnd=JSON.stringify([side,reason,...left,Math.round(d.t*1000)]);
-   this.link?.send({kind:'endCheck',round:this.round,stamp:this.mineEnd});
-   this.report();
- }
- report(){
-   if(!this.mineEnd)return;
-   const verdict=!this.peerEnd?'等待对方结算':this.mineEnd===this.peerEnd?'双方结算一致':'结算有差异';
-   const samples=[...this.samples].sort((a,b)=>a-b);
-   const latency=samples.length?'往返中位 '+samples[samples.length>>1]+' ms · ':'';
-   set('netReport',latency+verdict);
-   $('netReport').hidden=false;
- }
- ping(ms){
-   if(ms!=null&&this.phase==='battle'&&!this.duel?.result&&this.samples.length<500)this.samples.push(ms);
-   for(const id of ['netPing','roomPing']){
-     const el=$(id);el.hidden=ms==null;
-     el.textContent=ms==null?'':ms+' ms';
-     el.dataset.quality=ms>220?'bad':ms>120?'fair':'good';
-   }
- }
- hold(flag){
-   this.holding=flag;this.ops.hold?.(flag);
-   if(flag)this.ping(null);
-   $('netHold').hidden=!flag||this.phase==='waiting';
-   if(this.phase==='waiting')this.render();
-   if(this.phase==='arm')$('angle').disabled=$('charge').disabled=flag||!!this.mine;
- }
  connect(host,code){
    if(this.active||this.phase!=='menu')return;
    this.code=code;this.host=host;this.phase='waiting';this.round=1;
    this.mine=this.theirs=null;
-   this.holding=false;
-   const useRelay=code.startsWith('R'),Transport=useRelay?RelayLink:RoomLink;
-   $('roomCopy').disabled=useRelay;
-   this.link=new Transport({host,code,url:relayURL,
-     onSeat:()=>{$('roomCopy').disabled=false},
-     onHold:flag=>this.hold(flag),
-     onPing:ms=>this.ping(ms),
+   this.link=new RoomLink({host,code,
      onStatus:s=>set('roomStatus',s),
      onOpen:mode=>{this.mode=mode;this.link.send({kind:'hello',build:this.self,map:this.map})},
      onData:m=>{try{this.receive(m)}catch(e){console.warn('房间数据异常',e);this.fail('双方游戏版本可能不同，请刷新后重试。')}},
      onClose:s=>this.fail(s)});
-   this.render();set('roomStatus',useRelay?'正在连接对战中继…':host?'正在创建房间…':'正在寻找房主…');
+   this.render();set('roomStatus',host?'正在创建房间…':'正在寻找房主…');
  }
  render(){
    const {self,foe,host,active}=this, o=this.ops;
@@ -133,13 +90,12 @@ export class Online{
    set('blueSide','我方'+(this.localReady?'  ·  已准备':''));set('redSide','对手'+(this.remoteReady?'  ·  已准备':''));
    if(!active)return;
    set('roomCode',this.code);
-   $('roomReady').disabled=this.holding||!foe||this.localReady;
+   $('roomReady').disabled=!foe||this.localReady;
    $('roomReady').querySelector('span').textContent=!foe?'等待对手':this.localReady?'已准备':this.round===1?'准备对战':'准备再战';
-   if(this.holding)return set('roomStatus','网络中断，等待重新连接…');
-   if(foe)set('roomStatus',(this.mode==='relay'?'在线中继':this.mode==='local'?'本机直连':'好友直连')+'  ·  '+(this.localReady?'等待对手准备':this.remoteReady?'对手已就绪，等你准备':'双方准备后进入发射台'));
+   if(foe)set('roomStatus',(this.mode==='local'?'本机直连':'好友直连')+'  ·  '+(this.localReady?'等待对手准备':this.remoteReady?'对手已就绪，等你准备':'双方准备后进入发射台'));
  }
  ready(){
-   if(this.holding||!this.foe||this.phase!=='waiting'||this.localReady)return;
+   if(!this.foe||this.phase!=='waiting'||this.localReady)return;
    this.localReady=true;this.render();
    this.link.send({kind:'ready',round:this.round});
    this.arm();
@@ -165,13 +121,10 @@ export class Online{
      return;
    }
    if(m.round!==this.round)return;
-   if(m.kind==='endCheck'&&this.phase==='battle'&&typeof m.stamp==='string'&&m.stamp.length<=180){
-     this.peerEnd=m.stamp;this.report();return;
-   }
    if(this.host){
      if(m.kind==='shot'&&this.phase==='arm'&&!this.theirs&&validShot(m.shot)){
        this.theirs=m.shot;this.start();
-     }else if(m.kind==='dash'&&this.phase==='battle'&&this.duel&&!this.duel.result){if(this.duel.rivalBoost())this.forceSync=true}
+     }else if(m.kind==='dash'&&this.phase==='battle'&&this.duel&&!this.duel.result)this.duel.rivalBoost();
    }else{
      if(m.kind==='go'&&this.phase==='arm'&&this.mine&&validShot(m.shot)&&index(m.seed,4294967296)){
        this.theirs=m.shot;this.run(m.seed);
@@ -179,7 +132,7 @@ export class Online{
    }
  }
  fire(power,angle){
-   if(this.holding||this.phase!=='arm'||this.mine)return;
+   if(this.phase!=='arm'||this.mine)return;
    this.mine={power,angle};
    $('angle').disabled=$('charge').disabled=true;
    $('charge').querySelector('span').textContent='已锁定';
@@ -193,28 +146,25 @@ export class Online{
    if(this.link.send({kind:'go',shot:this.mine,seed,round:this.round}))this.run(seed);
  }
  run(seed){
-   this.samples=[];this.mineEnd=this.peerEnd=null;
-   this.phase='battle';this.forceSync=false;this.last=0;this.lastDash=-1;this.rematchReady=false;
+   this.phase='battle';this.last=0;this.lastDash=-1;this.rematchReady=false;
    this.receiver=this.host?null:new Receiver();
    this.duel=this.ops.start({remote:this.theirs,seed,rival:this.foe,round:this.round});
  }
  boost(d){
-   if(this.holding)return false;
-   if(this.host){const ok=d.boost();if(ok)this.forceSync=true;return ok}
+   if(this.host)return d.boost();
    if(!d.ready||d.t-this.lastDash<.25)return false;
    this.lastDash=d.t;
    return this.link.send({kind:'dash',round:this.round});
  }
  step(d,dt){
-   if(this.holding)return;
    if(!this.host)return this.receiver.apply(d,dt);
    d.step(dt);
-   if(this.forceSync||d.result||d.events.length||d.airEvents.length||d.t-this.last>=1/30-1e-6){
-     this.forceSync=false;this.last=d.t;this.link.send({...packet(d),round:this.round});
+   if(d.result||d.events.length||d.airEvents.length||d.t-this.last>=1/30-1e-6){
+     this.last=d.t;this.link.send({...packet(d),round:this.round});
    }
  }
  rematch(){
-   this.phase='waiting';this.round++;$('netHold').hidden=true;
+   this.phase='waiting';this.round++;
    this.mine=this.theirs=null;this.duel=null;
    this.localReady=false;this.remoteReady=!!this.rematchReady;this.rematchReady=false;
    this.ops.show();this.render();this.ready();

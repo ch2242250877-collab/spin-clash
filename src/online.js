@@ -59,7 +59,7 @@ export class Online{
  close(){
    this.link?.close();this.link=null;this.phase='idle';this.mine=this.theirs=null;
    this.duel=null;this.receiver=null;
-   document.body.classList.remove('linked');
+   document.body.classList.remove('duelRoom');
    for(const id of ['lineup','scout','angle','charge'])$(id).disabled=false;
  }
  fail(reason){
@@ -103,7 +103,7 @@ export class Online{
  arm(){
    if(!this.localReady||!this.remoteReady||this.phase!=='waiting')return;
    this.phase='arm';this.mine=this.theirs=null;this.duel=null;this.localReady=this.remoteReady=false;
-   document.body.classList.add('linked');
+   document.body.classList.add('duelRoom');
    $('lineup').disabled=$('scout').disabled=true;
    $('angle').disabled=$('charge').disabled=false;
    this.ops.arm(this.foe,this.map,this.round);

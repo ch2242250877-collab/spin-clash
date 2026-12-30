@@ -44,7 +44,7 @@ function drawLobby(dt){
   else view.lobby(dt,!!drag);
 }
 let view,stage='lobby',popup=null,round=1,type=0,arena=0,angle=10,power=0,drag,pull=null;
-let duel=null,flight=0,hits=0,ending=0,closing=false;
+let flightAt=0,duel=null,flight=0,hits=0,ending=0,closing=false;
 const airText={air:'空中拦截',dive:'俯冲重击',launch:'凌空挑飞'};
 const liftTags=meters.map(m=>{const tag=document.createElement('div');tag.className='flightTag';tag.hidden=true;m.append(tag);return tag;});
 function airCue(e,replay=false){
@@ -77,6 +77,7 @@ function transition(s){
   document.body.classList.toggle('toss',s==='flight');
   stage=s;document.body.dataset.stage=s==='flight'?'fight':s;
   if(s==='arm')view.hands.reset();
+  $('back').title=room?.active?'退出房间':'';
   $('pause').disabled=s==='flight';
   $('boost').disabled=s==='flight';
   $('boost').style.visibility=s==='flight'?'hidden':'visible';
@@ -211,7 +212,7 @@ function launchDuel(network){
   finalEvt=null;peakEnergy=0;ringTime=0;$('impactMeter').hidden=true;
   for(const node of all('.rpm span')){node.getAnimations().forEach(a=>a.cancel());node.textContent=''}
   music.switchTo(1,.64);
-  hits=0;flight=0;ending=0;closing=false;
+  hits=0;flight=0;flightAt=performance.now();ending=0;closing=false;
   text('rText','ROUND '+pad(round));text('me',locker.title());text('them',duel.rival.name);
   view.fx.trailId=shop.demo?.trail??garage.trailIds[type];view.start(duel,angle,power);transition('flight');view.flight(duel,0,0);meter();return duel;
 }
@@ -387,7 +388,7 @@ let monitor=[];
 function frame(now,background=false){
   if(locked)return;
   const delta=(now-frameT)*.001;
-  const dt=minmax(delta,.00001,room.active&&stage==='fight'?1.5:.078);
+  const dt=minmax(delta,.00001,room.active&&stage==='fight'?1.5:room.active&&stage==='flight'?.65:.078);
   frameT=now;
   if(!popup&&(!document.hidden||room.active)){
     if(delta>0&&view.t>.35&&view.scale>.67){
@@ -407,7 +408,7 @@ function frame(now,background=false){
     else if(stage==='replay')replayFilm(dt);
     else if(stage==='arm'){sample(now);view.arm(angle,power)}
     else if(stage==='flight'){
-      flight+=dt;
+      flight+=room.active?Math.max(dt,(now-flightAt)*.001-flight):dt;
       if(flight<.65)view.flight(duel,flight/.65,dt);
       else{
         transition('fight');audio.land(arena);

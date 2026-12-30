@@ -30,9 +30,9 @@ body[data-stage=lobby]:not(.editing):not(.shopping) #online{display:flex;align-i
 #roomCode{font:bold 3.06rem monospace;color:#fff;letter-spacing:.105em;user-select:all}
 #roomStatus{color:#a1eaff;margin:2rem 0 .36rem;font-size:1.7rem}
 #roomPrivacy{font-size:1.46rem;color:#a4b5c7}
-body.linked #pause,body.linked #help,body.linked #orbitPause{display:none!important}
-body.linked #lineup,body.linked #scout{opacity:1;cursor:default}
-body.linked #charge:disabled{filter:grayscale(1)}
+body.duelRoom #pause,body.duelRoom #help,body.duelRoom #orbitPause{display:none!important}
+body.duelRoom #lineup,body.duelRoom #scout{opacity:1;cursor:default}
+body.duelRoom #charge:disabled{filter:grayscale(1)}
 @media(max-aspect-ratio:9/10){
  body[data-stage=lobby]:not(.editing):not(.shopping) #online{position:absolute;right:0;top:7.8rem;height:4.9rem;z-index:4;font-size:1.82rem;padding:0 1.35rem}
  #room{padding:2.5rem 2.2rem}
@@ -42,3 +42,8 @@ body.linked #charge:disabled{filter:grayscale(1)}
  .duo strong{font-size:1.75rem}
  #roomInput{font-size:max(16px,2.4rem)}
 }
+body.duelRoom[data-stage=fight]:not(.toss) #back{display:flex;align-items:center;justify-content:center;font-size:0;width:4.9rem;height:4.9rem;border:1px solid #ffffff55;background:#0c151dd6;border-radius:50%}
+body.duelRoom[data-stage=fight] #back i{width:2.6rem}
+body.duelRoom[data-stage=fight] #back:hover{color:#ff916a}
+body.duelRoom[data-stage=fight] #back:hover:after{content:'退出房间';position:absolute;margin-top:8rem;font-size:1.52rem;white-space:nowrap;text-shadow:0 1px 4px #000}
+@media(max-aspect-ratio:9/10){body.duelRoom[data-stage=fight] #back{margin-top:0}body.duelRoom[data-stage=fight] #back:hover:after{display:none}}

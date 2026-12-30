@@ -123,12 +123,12 @@ function openPane(id){
   if(id==='finish'){music.clear();music.switchTo(1,.32)}
   if(popup)$(popup).hidden=true;
   popup=id;$('modal').hidden=false;$(id).hidden=false;
-  for(const el of all('#game > :not(#modal)'))el.inert=true;
+  for(const el of all('#game > :not(#modal,#netRecovery)'))el.inert=true;
 }
 function dismiss(){
   if(popup==='paused')music.switchTo(1,.62);
   if(popup)$(popup).hidden=true;popup=null;$('modal').hidden=true;
-  for(const el of all('#game > :not(#modal)'))el.inert=false;
+  for(const el of all('#game > :not(#modal,#netRecovery)'))el.inert=false;
   frameT=performance.now();
 }
 function home(){
@@ -390,7 +390,7 @@ function frame(now,background=false){
   const delta=(now-frameT)*.001;
   const dt=minmax(delta,.00001,room.active&&stage==='fight'?1.5:room.active&&stage==='flight'?.65:.078);
   frameT=now;
-  if(!popup&&(!document.hidden||room.active)){
+  if(!room.recovering&&!popup&&(!document.hidden||room.active)){
     if(delta>0&&view.t>.35&&view.scale>.67){
       monitor.push(delta);
       if(monitor.length>=33){
@@ -444,6 +444,11 @@ function controls(){
     rooms:view.rooms,portrait:(b,r)=>view.portraitOf(b,r),
     show:()=>{audio.unlock();audio.click();if(!wasOnline)soloRound=round;openPane('room')},
     home,arm:(foe,map,n)=>{wasOnline=true;round=n;field(map,true);prepare()},
+    hold:paused=>{
+      if(paused){cancel();audio.stop();orbit?.cancel()}
+      frameT=performance.now();
+      if(stage==='flight')flightAt=frameT-flight*1000;
+    },
     start:launchDuel
   });
   setInterval(()=>{if(room.active&&document.hidden&&!popup&&['fight','flight'].includes(stage))frame(performance.now(),true)},65);
@@ -517,7 +522,7 @@ function controls(){
   window.addEventListener('pointercancel',e=>{if(e.pointerId===drag?.id)drag=null;if(e.pointerId===pull?.id)cancel()});
   window.addEventListener('keydown',e=>{
     if(e.altKey||e.metaKey||e.ctrlKey)return;
-    if(popup==='room'){
+    if(room.recovering||popup==='room'){
       if(e.code==='Escape'&&!e.repeat){e.preventDefault();room.leave()}
       return;
     }

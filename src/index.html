@@ -16,6 +16,8 @@
 <canvas id="vfx"></canvas>
 <section id="load"><span class="speed"></span><strong>极旋对决</strong><small>正在装配陀螺</small></section>
 <div id="game" hidden>
+<div id="netBadge" hidden></div>
+<div id="netRecovery" role="status" hidden><strong>连接中断，已暂停</strong><span id="netCountdown"></span><button id="netLeave">退出房间</button></div>
 <header>
 <div class="brand"><svg viewBox="0 0 68 62"><path d="M9 21 28 5h30l-7 9H31l-10 7H9M0 26h42l-9 9H10zM53 19h15L44 43H23l-6-5h20zM29 48h14L28 61z" fill="currentColor"/></svg><div>极旋对决<small>SPIN CLASH</small></div></div>
 <button id="back" class="back" aria-label="返回装配"><i data-i="left"></i>返回装配</button>
@@ -116,13 +118,15 @@
  <div id="roomSetup">
    <button id="hostRoom" class="primary"><span>创建房间</span><i data-i="go"></i></button>
    <form id="roomForm"><input id="roomInput" aria-label="房间码" placeholder="输入 8 位房间码" autocomplete="off" spellcheck="false" maxlength="12" autocapitalize="characters"><button>加入房间</button></form>
+   <button id="netCheck">检测联机服务</button>
  </div>
  <div id="roomWait" hidden>
    <div class="roomKey"><small>房间码</small><b id="roomCode"></b><button id="roomCopy">复制邀请</button></div>
    <button id="roomReady" class="primary" disabled><span>等待对手</span><i data-i="go"></i></button>
  </div>
  <p id="roomStatus" role="status" aria-live="polite"></p>
- <p id="roomPrivacy">仅与信任的好友分享房间码。双方浏览器会直连，同步出战配装、名称和对局数据。</p>
+ <div id="roomNetwork" hidden><strong id="netLabel"></strong><span id="netDetail"></span></div>
+ <p id="roomPrivacy">仅与信任的好友分享房间码。双人对战会同步配装、名称和对局数据，直连可能暴露网络地址。</p>
 </section>
 <section id="cabinet" class="pane" role="dialog" aria-label="陀螺收藏柜" hidden></section>
 <section id="inscribe" class="pane" role="dialog" aria-label="管理配装" hidden></section>

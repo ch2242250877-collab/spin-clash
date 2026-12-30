@@ -1,3 +1,4 @@
+import {checkNetwork} from './network.js';
 import {RoomLink} from './room-link.js';
 import {packet,Receiver} from './stream.js';
 const $=id=>document.getElementById(id);
@@ -17,7 +18,15 @@ const cleanBuild=b=>{
 const validShot=s=>Number.isFinite(s?.power)&&s.power>=.045&&s.power<=1&&Number.isInteger(s.angle)&&Math.abs(s.angle)<=30;
 export class Online{
  constructor(ops){
-   this.ops=ops;this.phase='idle';
+   this.ops=ops;this.phase='idle';this.recovering=false;
+   $('netCheck').onclick=async()=>{
+     this.cancelCheck();
+     const task=this.check=new AbortController();
+     $('netCheck').disabled=true;set('roomStatus','正在检测浏览器、联机服务与中继配置…');
+     const message=await checkNetwork(task.signal);
+     if(!task.signal.aborted){this.cancelCheck();set('roomStatus',message)}
+   };
+   $('netLeave').onclick=()=>this.leave();
    $('online').onclick=()=>this.open();
    $('roomExit').onclick=()=>this.leave();
    $('hostRoom').onclick=()=>this.connect(true,code8());
@@ -35,8 +44,29 @@ export class Online{
      queueMicrotask(()=>this.open('已填入好友的房间码，点「加入房间」即可连接。'));
    }
  }
+ cancelCheck(){
+   this.check?.abort();this.check=null;$('netCheck').disabled=false;
+ }
  get active(){return !!this.link}
- get locked(){return this.active&&!!this.mine}
+ get locked(){return this.active&&(this.recovering||!!this.mine)}
+ health({live,recovering,left,route,rtt,diagnostic,relay}){
+   if(recovering!==this.recovering){
+     this.recovering=recovering;this.ops.hold(recovering);
+     if(this.phase==='waiting')this.render();
+   }
+   const quality=rtt===null?'测量中':rtt<90?'流畅':rtt<180?'一般':'延迟高';
+   const delay=rtt===null?'':rtt+' ms';
+   const label=[route,delay,quality].filter(Boolean).join(' · ');
+   const countdown='正在重连，剩余 '+left+' 秒';
+   $('netRecovery').hidden=!recovering;
+   set('netCountdown',countdown);
+   $('roomNetwork').hidden=false;
+   set('netLabel',recovering?countdown:live?label:'网络诊断');
+   set('netDetail',recovering?diagnostic:route==='本机'?'同一浏览器，未使用公网':relay||'检查网络中…');
+   $('netBadge').hidden=!live||recovering;
+   set('netBadge',label);
+   for(const id of ['netBadge','netLabel'])$(id).dataset.quality=recovering?'断线':quality;
+ }
  async copy(){
    const link=location.protocol==='https:'?location.href.split('#')[0]+'#room='+this.code:this.code;
    try{
@@ -57,8 +87,9 @@ export class Online{
    this.close();this.ops.home();
  }
  close(){
-   this.link?.close();this.link=null;this.phase='idle';this.mine=this.theirs=null;
-   this.duel=null;this.receiver=null;
+   this.cancelCheck();this.link?.close();this.link=null;this.phase='idle';this.mine=this.theirs=null;
+   this.duel=null;this.receiver=null;this.recovering=false;
+   for(const id of ['netBadge','netRecovery','roomNetwork'])$(id).hidden=true;
    document.body.classList.remove('duelRoom');
    for(const id of ['lineup','scout','angle','charge'])$(id).disabled=false;
  }
@@ -70,9 +101,10 @@ export class Online{
  }
  connect(host,code){
    if(this.active||this.phase!=='menu')return;
-   this.code=code;this.host=host;this.phase='waiting';this.round=1;
+   this.cancelCheck();this.code=code;this.host=host;this.phase='waiting';this.round=1;
    this.mine=this.theirs=null;
    this.link=new RoomLink({host,code,
+     onHealth:h=>this.health(h),
      onStatus:s=>set('roomStatus',s),
      onOpen:mode=>{this.mode=mode;this.link.send({kind:'hello',build:this.self,map:this.map})},
      onData:m=>{try{this.receive(m)}catch(e){console.warn('房间数据异常',e);this.fail('双方游戏版本可能不同，请刷新后重试。')}},
@@ -90,12 +122,13 @@ export class Online{
    set('blueSide','我方'+(this.localReady?'  ·  已准备':''));set('redSide','对手'+(this.remoteReady?'  ·  已准备':''));
    if(!active)return;
    set('roomCode',this.code);
-   $('roomReady').disabled=!foe||this.localReady;
+   $('roomReady').disabled=this.recovering||!foe||this.localReady;
    $('roomReady').querySelector('span').textContent=!foe?'等待对手':this.localReady?'已准备':this.round===1?'准备对战':'准备再战';
-   if(foe)set('roomStatus',(this.mode==='local'?'本机直连':'好友直连')+'  ·  '+(this.localReady?'等待对手准备':this.remoteReady?'对手已就绪，等你准备':'双方准备后进入发射台'));
+   if(this.recovering)return set('roomStatus','已保留房间，请保持游戏在前台。');
+   if(foe)set('roomStatus',(this.mode==='local'?'本机直连':'好友已连接')+'  ·  '+(this.localReady?'等待对手准备':this.remoteReady?'对手已就绪，等你准备':'双方准备后进入发射台'));
  }
  ready(){
-   if(!this.foe||this.phase!=='waiting'||this.localReady)return;
+   if(this.recovering||!this.foe||this.phase!=='waiting'||this.localReady)return;
    this.localReady=true;this.render();
    this.link.send({kind:'ready',round:this.round});
    this.arm();
@@ -132,7 +165,7 @@ export class Online{
    }
  }
  fire(power,angle){
-   if(this.phase!=='arm'||this.mine)return;
+   if(this.recovering||this.phase!=='arm'||this.mine)return;
    this.mine={power,angle};
    $('angle').disabled=$('charge').disabled=true;
    $('charge').querySelector('span').textContent='已锁定';
@@ -151,12 +184,14 @@ export class Online{
    this.duel=this.ops.start({remote:this.theirs,seed,rival:this.foe,round:this.round});
  }
  boost(d){
+   if(this.recovering)return false;
    if(this.host)return d.boost();
    if(!d.ready||d.t-this.lastDash<.25)return false;
    this.lastDash=d.t;
    return this.link.send({kind:'dash',round:this.round});
  }
  step(d,dt){
+   if(this.recovering)return;
    if(!this.host)return this.receiver.apply(d,dt);
    d.step(dt);
    if(d.result||d.events.length||d.airEvents.length||d.t-this.last>=1/30-1e-6){

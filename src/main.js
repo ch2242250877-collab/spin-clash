@@ -1,5 +1,6 @@
 import {Online} from './online.js';
-let room,soloRound=1,wasOnline=false;
+import {MatchClock} from './match-clock.js';
+let room,matchClock,soloRound=1,wasOnline=false;
 import {mountOrbit} from './orbit.js';
 import {icon} from './icons.js';
 import {Store,garage,save,modsFor} from './shop.js';
@@ -133,7 +134,7 @@ function dismiss(){
 }
 function home(){
   if(room?.active||wasOnline){
-    room.close();round=soloRound;wasOnline=false;field(garage.arena,true);locker.rival=null;
+    room.close();matchClock=null;round=soloRound;wasOnline=false;field(garage.arena,true);locker.rival=null;
   }
   const demo=shop.demo;
   if(demo){shop.demo=null;locker.trial=null;$('lineup').disabled=false;locker.head();shop.sync();field(garage.arena,true);}
@@ -199,6 +200,8 @@ function release(e,key=false){
   launchDuel();
 }
 function launchDuel(network){
+  fpsTime=frames=elapsedFrames=elapsedSeconds=0;
+  $('netStats').hidden=!network;text('netFps','');
   audio.release(power);
   pauseOnLand=false;
   duel=new Duel({angle,power,type,bit:bits[type],weight:weights[type],core:cores[type],plate:plates[type],arena,round,...(network||locker.commit())});
@@ -212,7 +215,8 @@ function launchDuel(network){
   finalEvt=null;peakEnergy=0;ringTime=0;$('impactMeter').hidden=true;
   for(const node of all('.rpm span')){node.getAnimations().forEach(a=>a.cancel());node.textContent=''}
   music.switchTo(1,.64);
-  hits=0;flight=0;flightAt=performance.now();ending=0;closing=false;
+  hits=0;flight=0;flightAt=performance.now()-(network?room.flightLead:0)*1000;ending=0;closing=false;
+  matchClock=network?new MatchClock(room,duel,flightAt+650):null;
   text('rText','ROUND '+pad(round));text('me',locker.title());text('them',duel.rival.name);
   view.fx.trailId=shop.demo?.trail??garage.trailIds[type];view.start(duel,angle,power);transition('flight');view.flight(duel,0,0);meter();return duel;
 }
@@ -232,7 +236,7 @@ function meter(){
     }
     text('r'+i,Math.max(0,Math.round(body.rpm)).toLocaleString('en-US'));
   });
-  counterHUD(duel);
+  counterHUD(duel,!!room.predictor?.pending);
 }
 function burst(){
   if(view.sky.frozen||popup||stage!=='fight'||duel.result||duel.launch)return;
@@ -248,6 +252,8 @@ function burst(){
 function result(){
   const {winner,reason}=duel.result,won=winner==='player',draw=winner==='draw';
   audio.result(won);
+  $('netReport').hidden=true;
+  if(room.active)room.summary(duel);
   text('verdict','ROUND  '+pad(round)+'   /   '+(won?'VICTORY':draw?'DRAW':'DEFEAT'));
   const clutch=!!counterWin(finalEvt);
   $('finish').classList.toggle('comeback',clutch&&won);
@@ -346,13 +352,16 @@ function play(dt){
   }
   // Keep the arena clock live through every non-terminal hit.
   const step=dt;
-  if(!duel.result){
-    if(room.active){room.step(duel,step);if(stage!=='fight')return;}else duel.step(step);
-    counters(duel,view,audio);
-  }
+  const done=!!duel.result;
+  if(matchClock){
+    const first=matchClock.draw(performance.now());
+    if(stage!=='fight')return;
+    if(done&&!first)ending+=dt;
+  }else if(!done)duel.step(step);
   else ending+=dt;
-  for(const e of duel.airEvents.splice(0))airCue(e);
-  for(const evt of duel.events.splice(0)){
+  if(!ending)counters(duel,view,audio);
+  for(const e of (matchClock?matchClock.air:duel.airEvents).splice(0))airCue(e);
+  for(const evt of (matchClock?matchClock.hits:duel.events).splice(0)){
     if(evt.kind==='escape'){finalEvt=evt;continue;}
     const wall=evt.kind==='wall';
     view.hit(evt);audio.impact(evt,view.pan(evt));
@@ -384,19 +393,32 @@ function play(dt){
   lastMeter+=dt;if(lastMeter>.035||duel.result){meter();lastMeter=0}
   if(ending>.94)result();
 }
-let monitor=[];
+let frames=0,fpsTime=0,elapsedFrames=0,elapsedSeconds=0;
+function ping(ms){
+  for(const id of ['roomPing','netPing']){
+    const node=$(id);
+    node.hidden=ms==null;node.textContent=ms==null?'':ms+' ms';
+    node.dataset.quality=ms>220?'bad':ms>120?'fair':'good';
+  }
+}
+function netReport(message){
+  const avg=elapsedSeconds>.5?' · '+Math.round(elapsedFrames/elapsedSeconds)+' FPS':'';
+  text('netReport',message+avg);$('netReport').hidden=false;
+}
 function frame(now,background=false){
   if(locked)return;
   const delta=(now-frameT)*.001;
   const dt=minmax(delta,.00001,room.active&&stage==='fight'?1.5:room.active&&stage==='flight'?.65:.078);
   frameT=now;
   if(!popup&&(!document.hidden||room.active)){
-    if(delta>0&&view.t>.35&&view.scale>.67){
-      monitor.push(delta);
-      if(monitor.length>=33){
-        const mean=monitor.reduce((a,b)=>a+b)/monitor.length;
-        if(mean>.039&&view.w*view.h>=700000){view.scale=Math.max(.65,view.scale*.82);view.resize()}
-        monitor=[];
+    if(!background&&!document.hidden){
+      view.measureFrame(delta,stage);
+      if(room.active&&stage==='fight'&&!duel.result&&delta>0){
+        frames++;fpsTime+=delta;elapsedFrames++;elapsedSeconds+=delta;
+        if(fpsTime>=.55){
+          text('netFps',Math.round(frames/fpsTime)+' FPS');
+          frames=fpsTime=0;
+        }
       }
     }
     if(stage==='fight'&&view.sky.frozen){
@@ -444,9 +466,14 @@ function controls(){
     rooms:view.rooms,portrait:(b,r)=>view.portraitOf(b,r),
     show:()=>{audio.unlock();audio.click();if(!wasOnline)soloRound=round;openPane('room')},
     home,arm:(foe,map,n)=>{wasOnline=true;round=n;field(map,true);prepare()},
-    start:launchDuel
+    ping,report:netReport,start:launchDuel
   });
-  setInterval(()=>{if(room.active&&document.hidden&&!popup&&['fight','flight'].includes(stage))frame(performance.now(),true)},65);
+  setInterval(()=>{
+    if(!room.active||!matchClock||popup||!['fight','flight'].includes(stage))return;
+    const now=performance.now();
+    if(now-matchClock.at>32)matchClock.advance(now);
+    if(document.hidden&&now-frameT>100)frame(now,true);
+  },24);
   listen('unpin',()=>{view.pinned=false;view.turn=-.34;view.dragY=0;view.swipe=0;$('unpin').hidden=true;});
   orbit=mountOrbit($('fight'),$('viewMode'),view.sky,()=>stage==='fight'&&!popup&&!duel?.result);
   listen('viewMode',orbit.cycle);
@@ -497,7 +524,12 @@ function controls(){
   $('angle').oninput=e=>tilt(+e.target.value);
   $('charge').onpointerdown=e=>startPull(e);
   $('arm').onpointerdown=e=>{if(e.target===$('arm'))startPull(e)};
-  $('boost').onclick=()=>{burst();$('boost').blur()};
+  // Act on touch-down. A synthesized click must not spend a second dash.
+  $('boost').onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary)return;
+    e.preventDefault();burst();$('boost').blur();
+  };
+  $('boost').onclick=e=>{if(!e.detail||!window.PointerEvent)burst();$('boost').blur()};
   $('drag').onpointerdown=e=>{
     if(e.button!==0)return;
     e.currentTarget.setPointerCapture(e.pointerId);

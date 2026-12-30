@@ -1,4 +1,4 @@
-import {Vector3} from 'three';
+import {Vector3,Matrix4} from 'three';
 import {height} from './arena.js';
 const tau=2*Math.PI, R=Math.random;
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -37,6 +37,28 @@ const trails=[
 ];
 const glare=glow([[0,'#ffffff'],[.14,'#fff8de'],[.3,'#ffce6a9e'],[.56,'#ff781733'],[1,'#ff260000']]);
 const cool=glow([[0,'#ffffff'],[.1,'#d8f7ff'],[.25,'#80e7ff96'],[.52,'#40bcff28'],[1,'#0aaaff00']]);
+const glints=[ember,light,glare,cool];
+// A narrow filament and its glowing tip normally take two draw calls. Bake
+// both into one mobile atlas, with six aspect ratios to keep the tip round.
+// Larger sparks and all metal fragments still get a true circular highlight.
+let sparkAtlas;
+function bakeSparks(){
+  const canvas=document.createElement('canvas');
+  canvas.width=600;canvas.height=36*48;
+  const g=canvas.getContext('2d');
+  g.globalCompositeOperation='lighter';
+  const frames=[];
+  for(let i=0;i<48;i++){
+    const tiny=i>=24,shade=Math.floor(i/6)%4,length=2**(1+i%6);
+    const radius=tiny?2.64:4.08,rx=radius*144/length,ry=radius/.3;
+    const x=Math.ceil(Math.max(144,rx)),y=i*36+2,w=Math.ceil(x+Math.max(16,rx));
+    g.globalAlpha=1;g.drawImage(trails[shade],x-144,y);
+    g.globalAlpha=tiny?.65:.9;
+    g.drawImage(glints[shade],x-rx,y+16-ry,2*rx,2*ry);
+    frames.push({x,y,w});
+  }
+  return {canvas,frames};
+}
 // A few octaves of noise advected through a soft edge give the hot metal
 // vapor structure at close range. Generate once, never read back the game.
 function vaporTexture(){
@@ -79,13 +101,23 @@ export class Effects{
   }
   constructor(canvas,camera){
     this.c=canvas;this.g=canvas.getContext('2d');this.cam=camera;
+    this.clip=new Matrix4();
     this.dust=Array.from({length:121},()=>({x:R(),y:R(),s:.26+R()**2*1.8,k:R()*29}));
     this.clear();
   }
   clear(){this.sparks=[];this.bursts=[];this.scuffs=[];this.shocks=[];this.heated=null;this.tail=[[],[]];this.clock=0}
-  resize(w,h){
+  resize(w,h,mobile=false,scale=1){
     this.w=w;this.h=h;this.k=Math.min(h/810,w/1090);
-    let r=this.pixelRatio=Math.min(1.5,devicePixelRatio);this.c.width=w*r;this.c.height=h*r;this.g.setTransform(r,0,0,r,0,0);
+    this.mobile=mobile;
+    this.low=mobile&&scale<.8;
+    if(mobile)sparkAtlas??=bakeSparks();
+    // Keep thin streaks sharp even when the 3D resolution has fallen.
+    const cap=mobile?Math.min(Math.max(1,1.25*scale),Math.sqrt(950000/(w*h))):1.5;
+    const r=this.pixelRatio=Math.min(cap,devicePixelRatio);
+    const width=Math.floor(w*r),height=Math.floor(h*r);
+    if(this.c.width!==width)this.c.width=width;
+    if(this.c.height!==height)this.c.height=height;
+    this.g.setTransform(r,0,0,r,0,0);
   }
   project(x,y,z){
     V.set(x,y,z).project(this.cam);
@@ -468,8 +500,10 @@ export class Effects{
       const time=1-Math.exp(-3*age);
       const opacity=(1-clamp(age/.77))**2*(1-Math.exp(-47*age));
       for(const puff of b.wisps){
+        if(this.low&&opacity*(heavy?.225:.147)<.008)break;
         const [xx,yy]=this.project(wx+puff.x*time*.33,wy+puff.y*age,wz+puff.z*time*.33);
         const rad=scale*(.15+time*1.06)*puff.grow;
+        if(xx<-rad||xx>this.w+rad||yy<-rad||yy>this.h+rad)continue;
         sprite(g,vapor,xx,yy,rad,puff.phase+puff.turn*time,opacity*(heavy?.225:.147));
         if(punch>.06)this.bloom(hot,xx,yy,rad,rad,.17*punch*force);
       }
@@ -542,7 +576,8 @@ export class Effects{
   }
   debris(dt){
     const g=this.g,k=Math.max(.56,this.k),dpr=this.pixelRatio;
-    let n=this.sparks.length;
+    const n=this.sparks.length;
+    if(n)this.clip.multiplyMatrices(this.cam.projectionMatrix,this.cam.matrixWorldInverse);
     for(let i=0;i<n;i++){
       const s=this.sparks[i];
       s.t+=dt;if(s.t<0||s.t>=s.life)continue;
@@ -577,10 +612,14 @@ export class Effects{
       const friction=Math.exp(-step*s.drag);
       s.vx*=friction;s.vz*=friction;
       const f=clamp(1-s.t/s.life);
-      const [x,y]=this.project(s.x,s.y,s.z);
+      // Project directly in the hot loop, avoiding two temporary arrays per
+      // spark per frame on top of the canvas calls.
+      V.set(s.x,s.y,s.z).applyMatrix4(this.clip);
+      const x=(V.x+1)*this.w*.5,y=(1-V.y)*this.h*.5;
       if(V.z>1||V.z<0||x<-55||x>this.w+55||y<-55||y>this.h+55)continue;
       const shutter=Math.min(s.t+.003,s.tail*(s.bounced?.49:1)*(.56+.63*f));
-      const [tx,ty]=this.project(s.x-s.vx*shutter,s.y-s.vy*shutter,s.z-s.vz*shutter);
+      V.set(s.x-s.vx*shutter,s.y-s.vy*shutter,s.z-s.vz*shutter).applyMatrix4(this.clip);
+      const tx=(V.x+1)*this.w*.5,ty=(1-V.y)*this.h*.5;
       const width=k*s.size*(.5+f*.71);
       const flicker=Math.sin(s.t*41+s.seed*54);
       const alpha=clamp(f*2.26)*(.86+.14*flicker);
@@ -592,10 +631,17 @@ export class Effects{
       if(length>1){
         g.globalAlpha=alpha;
         g.setTransform(sx*a,sx*b,-sy*b,sy*a,dpr*x,dpr*y);
+        if(this.mobile&&!s.chip&&width*dpr<(this.low?1.7:1.05)&&l<width*90){
+          const bin=Math.max(0,Math.min(5,Math.round(Math.log2(l/width))-1));
+          const tile=sparkAtlas.frames[(s.tiny?24:0)+6*shade+bin];
+          g.drawImage(sparkAtlas.canvas,0,tile.y,tile.w,32,-tile.x,-16,tile.w,32);
+          g.setTransform(dpr,0,0,dpr,0,0);
+          continue;
+        }
         g.drawImage(trails[shade],-144,-16);
         g.setTransform(dpr,0,0,dpr,0,0);
       }
-      const glint=shade===3?cool:shade===2?glare:shade===1?light:ember;
+      const glint=glints[shade];
       const radius=width*(s.tiny?2.64:4.08);
       this.bloom(glint,x,y,radius,radius,alpha*(s.tiny?.65:.9));
       if(s.chip){
@@ -623,8 +669,10 @@ export class Effects{
       this.line(x,y,u,v,m.frost?'#eaffff':'#ffc267',k,alpha);
       this.bloom(m.frost?cool:glare,x,y,12*k,4*k,alpha);
     }
-    this.scuffs=this.scuffs.filter(m=>m.age<.37);
-    this.sparks=this.sparks.filter(s=>s.t<s.life);
+    if(this.scuffs.length)this.scuffs=this.scuffs.filter(m=>m.age<.37);
+    let kept=0;
+    for(const s of this.sparks)if(s.t<s.life)this.sparks[kept++]=s;
+    this.sparks.length=kept;
   }
   rimFire(a,j,cl,rr){
     // Trace the ribbon on the plane of the tilted blade. Its trailing
@@ -693,7 +741,7 @@ export class Effects{
       if(this.heated.age>.53)this.heated=null;
     }
     for(const b of this.bursts)this.pressure(b,dt);
-    this.bursts=this.bursts.filter(b=>b.age<.77);
+    if(this.bursts.length)this.bursts=this.bursts.filter(b=>b.age<.77);
     this.debris(dt);
     g.globalAlpha=1;
   }

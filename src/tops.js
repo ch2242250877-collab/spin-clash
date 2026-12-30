@@ -75,7 +75,7 @@ function palette(variant,skin) {
 export function factoryColors(type=0,skin=0) {
   return palette(type,skin).map(v=>'#'+v.toString(16).padStart(6,'0'));
 }
-function build(type, enemy, bit, skin, weight, core, rim) {
+function build(type, enemy, bit, skin, weight, core, rim, compact) {
   const root = new THREE.Group();
   root.name = ['Striker', 'Bastion', 'Cyclone'][type];
   root.userData={type,enemy,bit,skin,weight,core,plate:rim};
@@ -133,6 +133,7 @@ function build(type, enemy, bit, skin, weight, core, rim) {
   const mark=(m,id=body)=>m.cuts.push(m.p.length/3,id);
   const selected=[];
   function section(key, stamp) {
+    if(compact)key='compact/'+key;
     if(!parts.has(key)){
       stamp();
       const data=sets.map(bucket=>{
@@ -161,6 +162,9 @@ function build(type, enemy, bit, skin, weight, core, rim) {
   // Cut a cross-section along the lathe. Separate normal strips keep the
   // machining steps sharp. Open arcs also close both ends of their profile.
   function ring(mat, path, segments=72, phase=0, sweep=360, flat=false, x=0, z=0) {
+    // A fighting top covers only a few dozen mobile pixels. Keep every flat
+    // facet, partial arc and fitting. Only smooth circular rings need fewer cuts.
+    if(compact&&!flat&&sweep===360&&segments>36)segments=36;
     function put(r, y, a, c, nr, ny) {
       mat.p.push(x + r * Math.cos(a), y+lift, z - r * Math.sin(a));
       mat.n.push(nr * Math.cos(c), ny, -nr * Math.sin(c));
@@ -200,7 +204,7 @@ function build(type, enemy, bit, skin, weight, core, rim) {
   function plate(mat, count, coords, base, height, bevel, slope=0, polar=true, first=0, face=null) {
     const outline=coords.map(([a,b])=> polar ? new THREE.Vector2(b*Math.cos(a*rad),b*Math.sin(a*rad)) : new THREE.Vector2(a,b));
     const shape=new THREE.Shape(outline);
-    const geo=new THREE.ExtrudeGeometry(shape,{depth:height, bevelEnabled:bevel>0, bevelSize:bevel, bevelThickness:bevel, bevelSegments:2,steps:1});
+    const geo=new THREE.ExtrudeGeometry(shape,{depth:height, bevelEnabled:bevel>0, bevelSize:bevel, bevelThickness:bevel, bevelSegments:compact?1:2,steps:1});
     const attr=geo.attributes.position;
     for(let i=0; i<attr.count; i++) {
       const x=attr.getX(i), z=-attr.getY(i);
@@ -950,12 +954,12 @@ export function explodeTop(model,amount,active=-1){
   return model;
 }
 
-export function makeTop(type=0,enemy=false,bit=type,skin=0,weight=0,mods={}) {
+export function makeTop(type=0,enemy=false,bit=type,skin=0,weight=0,mods={},compact=false) {
   const core=mods?.core||0, rim=mods?.plate||0;
-  const key=[type,Number(enemy),bit,skin,weight,core,rim].join('/');
+  const key=[type,Number(enemy),bit,skin,weight,core,rim,+compact].join('/');
   let model=templates.get(key);
   if(model) templates.delete(key);
-  else model=build(type,enemy,bit,skin,weight,core,rim);
+  else model=build(type,enemy,bit,skin,weight,core,rim,compact);
   templates.set(key,model);
   // Evict only combined GPU buffers. Shared finishes and source shapes stay
   // live, and active clones retain their CPU buffers for automatic re-upload.

@@ -91,7 +91,7 @@
 <section id="fight" class="screen">
 <div class="hud">
 <div class="player meter"><div class="who"><span class="label">我方</span><b id="me"></b><span class="read"><i data-i="shield"></i><b id="hpText0">100</b> HP</span></div><div class="health"><div id="hp0"></div></div><div class="rpm"><b id="r0">0</b> RPM<span id="dmg0"></span></div></div>
-<div class="time"><b id="timer">30</b><small id="rText">ROUND 01</small></div>
+<div class="time"><b id="timer">30</b><small id="rText">ROUND 01</small><div id="netStats" hidden><span class="ping" id="netPing" title="双方往返延迟" hidden></span><span id="netFps" title="本机帧率"></span></div></div>
 <div class="cpu meter"><div class="who"><span class="label">对手</span><b id="them"></b><span class="read"><i data-i="shield"></i><b id="hpText1">100</b> HP</span></div><div class="health"><div id="hp1"></div></div><div class="rpm"><b id="r1">0</b> RPM<span id="dmg1"></span></div></div>
 </div>
 <button id="viewMode" aria-label="切换战斗视角"><i data-i="camera"></i><b>自动跟拍</b><kbd>C</kbd><span>右键环视</span></button>
@@ -110,7 +110,7 @@
 <div id="toast" hidden></div>
 <div id="modal" hidden>
 <section id="room" class="pane" role="dialog" aria-labelledby="roomTitle" hidden>
- <div class="cap"><span class="speed"></span><h2 id="roomTitle">双人对战</h2><button class="icon" id="roomExit" aria-label="退出房间"><i data-i="close"></i></button></div>
+ <div class="cap"><span class="speed"></span><h2 id="roomTitle">双人对战</h2><span class="ping" id="roomPing" title="双方往返延迟" hidden></span><button class="icon" id="roomExit" aria-label="退出房间"><i data-i="close"></i></button></div>
  <div id="roomScene"><img id="roomMap" alt=""><div><small id="roomMapLabel">房主选择战场</small><h3 id="roomArena"></h3></div><b>1 V 1</b></div>
  <div class="duo"><div><img id="roomHero" alt=""><div><small id="blueSide">我方</small><strong id="roomName"></strong></div></div><i>VS</i><div><img id="roomRival" alt="" hidden><div><small id="redSide">对手</small><strong id="roomOpponent">等待入场</strong></div></div></div>
  <div id="roomSetup">
@@ -165,7 +165,7 @@
 <section id="paused" class="pane compact" hidden><div class="cap"><span class="speed"></span><h2>对战暂停</h2></div><label class="levels" for="volume"><i data-i="music"></i>音乐<input type="range" id="volume" min="0" max="100" step="1"><output id="volText"></output></label><button class="primary" id="resume"><span>继续对战</span><i data-i="go"></i></button><button class="secondary" id="orbitPause"><i data-i="camera"></i>定格环视 <kbd>F</kbd></button><button class="secondary" id="retry">重新发射</button><button class="secondary home">返回装配</button></section>
 <section id="finish" class="pane compact" hidden>
 <div class="tag" id="verdict"></div>
-<h2 id="result"></h2><p id="why"></p>
+<h2 id="result"></h2><p id="why"></p><div id="netReport" role="status" hidden></div>
 <div class="record"><div><strong id="hits"></strong><small>交锋次数</small></div><div><strong id="energyRecord"></strong><small>峰值动能 · mJ</small></div><div><strong id="elapsed"></strong><small>对战用时</small></div></div>
 <div class="endurance"><span id="myLeft"></span><button id="reviewKits">双方配装</button><span id="theirLeft"></span></div>
 <div class="loot"><div><i data-i="coin"></i><b id="award"></b></div><button id="inspect"><i data-i="trace"></i>轨迹分析</button><button id="replay"><i data-i="replay"></i>重击回放</button></div>

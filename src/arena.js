@@ -104,16 +104,18 @@ function scratches(){
   }
   return ctx;
 }
-const textureSets=[];
-function bowlMaps(type) {
+const desktopMaps=[],mobileMaps=[];
+function bowlMaps(type,compact) {
+  const textureSets=compact?mobileMaps:desktopMaps;
+  const size=compact?1024:1536;
   if(textureSets[type])return textureSets[type];
   if(type>=3){
     wear??=scratches();
     const {floor}=surface(type);
-    return textureSets[type]={map:runway(type,wear.canvas),roughnessMap:floor,metalnessMap:floor,bumpMap:floor};
+    return textureSets[type]={map:runway(type,wear.canvas,size),roughnessMap:floor,metalnessMap:floor,bumpMap:floor};
   }
-  const ct=canvas(1536),c=paints[type];
-  ct.scale(.768,.768);ct.translate(1000,1000);
+  const ct=canvas(size),c=paints[type];
+  ct.scale(size/2000,size/2000);ct.translate(1000,1000);
   const circle=(r,color,width=1,from=0,to=TAU)=>{
     ct.beginPath();ct.arc(0,0,r,from,to);ct.lineWidth=width;ct.strokeStyle=color;ct.stroke();
   }
@@ -199,7 +201,7 @@ export function shadow(){
   return obj;
 }
 
-export function buildArena(scene) {
+export function buildArena(scene,compact=false) {
   const group=new T.Group();scene.add(group);
   const floorGeo=new T.PlaneGeometry(20.02,20.02,80,80).rotateX(-Math.PI/2);
   const pos=floorGeo.attributes.position;
@@ -215,7 +217,7 @@ export function buildArena(scene) {
   }
   floorGeo.setIndex(kept);
   floorGeo.computeVertexNormals();
-  const ground=new T.MeshStandardMaterial({metalness:.51,roughness:.67,...bowlMaps(0)});
+  const ground=new T.MeshStandardMaterial({metalness:.51,roughness:.67,...bowlMaps(0,compact)});
   const floor=new T.Mesh(floorGeo,ground);group.add(floor);
   let steel=new T.MeshStandardMaterial({color:0x363e49,metalness:.8,roughness:.36});
   let coal=new T.MeshStandardMaterial({color:0x14171e,metalness:.53,roughness:.46});
@@ -267,12 +269,17 @@ export function buildArena(scene) {
   let active=null;
   const courses=[];
   function set(type){
-    if(active)active.group.visible=false;
-    active=type>=3?(courses[type]??=buildCourse(type,group)):null;
-    if(active)active.group.visible=true;
+    // Hidden children still get matrix updates. Keep the inactive courses
+    // cached outside the scene graph after generating their thumbnails.
+    const next=type>=3?(courses[type]??=buildCourse(type,group)):null;
+    if(active!==next){
+      if(active)group.remove(active.group);
+      if(next&&next.group.parent!==group)group.add(next.group);
+      active=next;
+    }
     scene.userData.courseLight?.(type);
     if(!!ground.bumpMap!==(type>=3))ground.needsUpdate=true;
-    Object.assign(ground,{bumpMap:null,metalnessMap:null},bowlMaps(type),{
+    Object.assign(ground,{bumpMap:null,metalnessMap:null},bowlMaps(type,compact),{
       metalness:[.51,.14,.26,.54,.31,.52,.52,.19,.43][type],roughness:[.78,.92,.65,.68,.95,.77,.65,.58,.7][type],
       bumpScale:[0,0,0,.017,.017,.014,.011,.008,.013][type]});
     for(const m of [steel,coal,silver,accent])finishMetal(m,type);

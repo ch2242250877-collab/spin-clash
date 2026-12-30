@@ -7,8 +7,8 @@ function nonce(){
   return Array.from(crypto.getRandomValues(new Uint32Array(3)),x=>x.toString(16).padStart(8,'0')).join('');
 }
 export class RoomLink{
-  constructor({host,code,onOpen=noop,onData=noop,onStatus=noop,onClose=noop}){
-    this.host=!!host;this.room=protocol+code;
+  constructor({host,code,onOpen=noop,onData=noop,onStatus=noop,onPing=noop,onClose=noop}){
+    this.rtts=[];this.onPing=onPing;this.host=!!host;this.room=protocol+code;
     this.onOpen=onOpen;this.onData=onData;this.onStatus=onStatus;this.onClose=onClose;
     this.id=nonce();this.started=Date.now();this.last=this.started;
     this.closed=false;this.live=false;this.peer=null;this.local=null;this.partner=null;
@@ -68,6 +68,13 @@ export class RoomLink{
       this.live=true;
       if(channel===this.local)this.dropPeer();
       this.onOpen(channel===this.local?'local':'online');
+      this.probe=performance.now();this.post(channel,'pulse',from,this.probe);
+    }else if(op==='pulse'&&Number.isFinite(data)){
+      this.post(channel,'echo',from,data);
+    }else if(op==='echo'&&data===this.probe&&Number.isFinite(data)){
+      this.rtts.push(Math.round(performance.now()-data));
+      if(this.rtts.length>3)this.rtts.shift();
+      this.onPing([...this.rtts].sort((a,b)=>a-b)[this.rtts.length>>1]);
     }else if(op==='data'&&data&&typeof data==='object'&&!Array.isArray(data)){
       this.onData(data);
     }
@@ -80,7 +87,7 @@ export class RoomLink{
     const now=Date.now();
     if(this.live){
       if(now-this.last>18000)return this.end('连接超时，对方可能已掉线');
-      if(!this.post(this.channel,'pulse',this.partner))this.end('与对方的连接已中断');
+      if(!this.post(this.channel,'pulse',this.partner,this.probe=performance.now()))this.end('与对方的连接已中断');
     }else if(this.partner){
       if(now-this.last>7000)this.lost(this.channel);
     }else if(!this.host){

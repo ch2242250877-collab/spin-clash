@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "test": "node --test stream-check.mjs clock-check.mjs && node direct-check.mjs 3"
   },
   "dependencies": {
     "esbuild": "^0.25.9",

@@ -195,9 +195,9 @@ function storm(p,rnd){
     arc(506,'#b69d7429',2,.02,b-.02);
   });
 }
-export function runway(type,wear){
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=1536;
-  const c=canvas.getContext('2d');c.scale(.768,.768);c.translate(1000,1000);
+export function runway(type,wear,size=1536){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+  const c=canvas.getContext('2d');c.scale(size/2000,size/2000);c.translate(1000,1000);
   let seed=type*34913;
   const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   if(type>=6)paintExtra(brush(c),rnd,type);

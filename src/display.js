@@ -13,6 +13,9 @@ const $=id=>document.getElementById(id);
 const mix=(a,b,t)=>a+(b-a)*t,clamp=t=>Math.max(0,Math.min(1,t)),smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const DEG=Math.PI/180;
 const px=new T.Vector3();
+const shadowNormal=new T.Vector3(0,0,1);
+const mobileViewport=()=>Math.min(innerWidth,innerHeight)<=600||matchMedia('(pointer: coarse)').matches;
+const quality=[1,.86,.74,.65];
 import {Delivery} from './delivery.js';
 
 // Isolate the collection camera from the live workshop's exploded layers.
@@ -50,13 +53,17 @@ function portraitStudio(renderer,env){
 }
 export class Display {
   constructor(){
-    const renderer=this.renderer=new T.WebGLRenderer({canvas:$('world'),alpha:true,antialias:true,powerPreference:'high-performance'});
+    this.mobile=mobileViewport();
+    this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+    // Use the mobile pixel budget on detail, avoiding a second multisampled
+    // depth and color buffer for the entire screen. DOM text stays native.
+    const renderer=this.renderer=new T.WebGLRenderer({canvas:$('world'),alpha:true,antialias:!this.mobile,powerPreference:'high-performance'});
     renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
     renderer.autoClear=false;renderer.setClearColor(0x000000,0);
     const env=lightRig(renderer);
     this.arenaScene=new T.Scene();this.heroScene=new T.Scene();
     lights(this.arenaScene,env);lights(this.heroScene,env,true);
-    this.arena=buildArena(this.arenaScene);this.spring=new SpringDeck(this.arenaScene);
+    this.arena=buildArena(this.arenaScene,this.mobile);this.spring=new SpringDeck(this.arenaScene);
     this.sky=new SkyCam(this);this.liftCue=new LiftCue(this.arenaScene);
     this.cam=new T.PerspectiveCamera(40,1,.15,140);
     this.heroCam=new T.PerspectiveCamera(28,1,.1,30);
@@ -70,7 +77,8 @@ export class Display {
     });
     this.speedFx=new Velocity();this.fx=new Effects($('vfx'),this.cam);
     this.thumbs=[];this.rooms=[];this.portraits=new Map();
-    this.scale=1;this.t=0;this.turn=0;this.dragY=0;this.swipe=0;this.focus=0;
+    this.scale=1;this.level=0;this.fastWindows=0;
+    this.t=0;this.turn=0;this.dragY=0;this.swipe=0;this.focus=0;
     this.bobX=0;this.bobY=0;this.mx=0;this.my=0;
     this.type=0;this.arenaIndex=0;
     this.frameHero(0);
@@ -78,12 +86,64 @@ export class Display {
   }
   resize(){
     let w=this.w=innerWidth,h=this.h=innerHeight;
+    const mobile=mobileViewport();
+    if(mobile!==this.mobile){
+      this.level=0;this.scale=1;this.statsStage=null;
+      this.mobile=mobile;
+    }
     this.portrait=w/h<=.90;
     this.cam.aspect=this.heroCam.aspect=w/h;
     this.cam.updateProjectionMatrix();this.heroCam.updateProjectionMatrix();
-    let ratio=Math.min(devicePixelRatio,1.66,Math.sqrt(2700000/(w*h)))*this.scale;
-    this.renderer.setPixelRatio(ratio);this.renderer.setSize(w,h,false);
-    this.fx.resize(w,h);
+    const budget=this.mobile?1150000:2700000;
+    const ratio=Math.min(devicePixelRatio,this.mobile?1.4:1.66,Math.sqrt(budget/(w*h)))*this.scale;
+    this.renderer.setDrawingBufferSize(w,h,ratio);
+    this.fx.resize(w,h,this.mobile,this.scale);
+  }
+  measureFrame(delta,stage){
+    // Measure foreground frame intervals, never the simulation timestep. Do
+    // not punish loading, tab switches, single hitches or cinematic pauses.
+    const fighting=stage==='fight'||stage==='flight';
+    if(stage!==this.statsStage||this.shot||this.sky.frozen){
+      this.longFrames=0;
+      this.statsStage=stage;
+      this.samples=this.elapsed=this.slow=this.fastWindows=0;
+      if(this.mobile){
+        const scale=fighting?quality[this.level]:1;
+        if(this.scale!==scale){this.scale=scale;this.resize()}
+      }
+      return;
+    }
+    if(!(delta>0)||this.t<=.35||(this.mobile&&stage!=='fight'))return;
+    // Ignore an isolated hitch but adapt if the device cannot draw even
+    // five frames per second. A slow device must not get stuck at full scale.
+    this.longFrames=delta>.2?(this.longFrames||0)+1:0;
+    if(this.longFrames){
+      if(this.longFrames===3&&fighting&&this.scale>.65){
+        if(this.mobile)this.level=quality.length-1;
+        this.scale=.65;this.resize();
+      }
+      return;
+    }
+    this.elapsed+=this.mobile?Math.min(delta,.09):delta;
+    this.samples++;
+    if(delta>.035)this.slow++;
+    if(this.mobile?this.elapsed<.65||this.samples<8:this.samples<33)return;
+    const mean=this.elapsed/this.samples,slow=this.slow/this.samples;
+    this.samples=this.elapsed=this.slow=0;
+    if(!this.mobile){
+      if(mean>.039&&this.w*this.h>=700000&&this.scale>.67){
+        this.scale=Math.max(.65,this.scale*.82);this.resize();
+      }
+      return;
+    }
+    // On a stable 30 Hz display allow one reduction, then require actual
+    // missed frames. Recover much more slowly to avoid resolution cycling.
+    this.fastWindows=mean<.0185&&slow<.04?this.fastWindows+1:0;
+    if(mean>.027&&(!this.level||slow>.18)&&this.level<quality.length-1)this.level++;
+    else if(this.fastWindows>=6&&this.level>0)this.level--;
+    else return;
+    this.fastWindows=0;
+    this.scale=quality[this.level];this.resize();
   }
   frameHero(type,bit=type,skin=0,weight=0,mods={}){
     this.mods=mods;
@@ -232,7 +292,7 @@ export class Display {
       const a=i?duel.enemy:duel.player;
       const gear=i?(duel.rival||a):this.mods;
       f.damage?.dispose();f.rig.clear();
-      f.disc=makeTop(a.type,!!i&&!duel.pvp,a.bit,i?gear.skin:this.skin,a.weight,gear);
+      f.disc=makeTop(a.type,!!i&&!duel.pvp,a.bit,i?gear.skin:this.skin,a.weight,gear,this.mobile);
       f.damage=prepareDamage(f.disc);
       f.rig.add(f.disc);f.rig.scale.setScalar(.86);
     });
@@ -281,7 +341,7 @@ export class Display {
     this.fighters[i].spin+=Math.min(.97,step*speed);
     disc.rotation.y=this.fighters[i].spin;
     floorShadow.position.set(x,height(x,z)+.018,z);
-    floorShadow.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),px.set(-.025*x,1,-.025*z).normalize());
+    floorShadow.quaternion.setFromUnitVectors(shadowNormal,px.set(-.025*x,1,-.025*z).normalize());
     floorShadow.scale.setScalar(.93+drop*.13+alt*.086);
     floorShadow.material.opacity=.97/(1+drop*.29+alt*.27);
     if(a.ramp||a.onSpring){floorShadow.position.y+=alt+.06;floorShadow.scale.setScalar(.71);}
@@ -336,7 +396,7 @@ export class Display {
     this.spring?.frame(duel,this.arenaIndex,this.t);
     const {player:a,enemy:b}=duel,{w,h,portrait}=this;
 
-    const shake=this.shake*(matchMedia('(prefers-reduced-motion: reduce)').matches?.2:1);
+    const shake=this.shake*(this.reducedMotion.matches?.2:1);
     const j=()=>shake*(Math.random()-.5);
     const recoil=shake*Math.sin(this.t*104);
     this.sky.track(duel,dt,shake,recoil,j);

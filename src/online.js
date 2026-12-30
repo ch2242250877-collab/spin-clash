@@ -1,3 +1,4 @@
+import {Predictor} from './prediction.js';
 import {RoomLink} from './room-link.js';
 import {packet,Receiver} from './stream.js';
 const $=id=>document.getElementById(id);
@@ -58,7 +59,7 @@ export class Online{
  }
  close(){
    this.link?.close();this.link=null;this.phase='idle';this.mine=this.theirs=null;
-   this.duel=null;this.receiver=null;
+   this.duel=null;this.receiver=this.predictor=null;this.peerPredict=false;this.flightLead=0;this.ping(null);
    document.body.classList.remove('duelRoom');
    for(const id of ['lineup','scout','angle','charge'])$(id).disabled=false;
  }
@@ -68,13 +69,34 @@ export class Online{
    if(done){$('next').querySelector('span').textContent='返回大厅';return}
    this.ops.home();this.open(reason);
  }
+ ping(ms){
+   this.rtt=ms;
+   if(this.predictor)this.predictor.rtt=ms||0;
+   if(ms!=null&&this.phase==='battle'&&!this.duel?.result&&this.samples.length<100)this.samples.push(ms);
+   this.ops.ping?.(ms);
+ }
+ summary(d){
+   const {winner,reason}=d.result;
+   const hp=this.host?[d.player.hp,d.enemy.hp]:[d.enemy.hp,d.player.hp];
+   const side=winner==='draw'?2:(winner==='player')===!!this.host?0:1;
+   this.mineEnd=JSON.stringify([side,reason,...hp,Math.round(d.t*1000)]);
+   if(this.peerPredict)this.link?.send({kind:'endCheck',round:this.round,stamp:this.mineEnd});
+   this.report();
+ }
+ report(){
+   if(!this.mineEnd)return;
+   const verdict=!this.peerPredict?'兼容模式':!this.peerEnd?'等待对方结算':this.mineEnd===this.peerEnd?'双方结算一致':'双方结算有差异';
+   const data=[...this.samples].sort((a,b)=>a-b);
+   this.ops.report?.((data.length?'往返中位 '+data[data.length>>1]+' ms · ':'')+verdict);
+ }
  connect(host,code){
    if(this.active||this.phase!=='menu')return;
    this.code=code;this.host=host;this.phase='waiting';this.round=1;
    this.mine=this.theirs=null;
    this.link=new RoomLink({host,code,
      onStatus:s=>set('roomStatus',s),
-     onOpen:mode=>{this.mode=mode;this.link.send({kind:'hello',build:this.self,map:this.map})},
+     onPing:ms=>this.ping(ms),
+     onOpen:mode=>{this.mode=mode;this.link.send({kind:'hello',simulation:2,build:this.self,map:this.map})},
      onData:m=>{try{this.receive(m)}catch(e){console.warn('房间数据异常',e);this.fail('双方游戏版本可能不同，请刷新后重试。')}},
      onClose:s=>this.fail(s)});
    this.render();set('roomStatus',host?'正在创建房间…':'正在寻找房主…');
@@ -92,7 +114,7 @@ export class Online{
    set('roomCode',this.code);
    $('roomReady').disabled=!foe||this.localReady;
    $('roomReady').querySelector('span').textContent=!foe?'等待对手':this.localReady?'已准备':this.round===1?'准备对战':'准备再战';
-   if(foe)set('roomStatus',(this.mode==='local'?'本机直连':'好友直连')+'  ·  '+(this.localReady?'等待对手准备':this.remoteReady?'对手已就绪，等你准备':'双方准备后进入发射台'));
+   if(foe)set('roomStatus',(this.mode==='local'?'本机直连':'好友直连')+(this.peerPredict?' · 双端模拟':' · 兼容模式')+'  ·  '+(this.localReady?'等待对手准备':this.remoteReady?'对手已就绪，等你准备':'双方准备后进入发射台'));
  }
  ready(){
    if(!this.foe||this.phase!=='waiting'||this.localReady)return;
@@ -110,6 +132,7 @@ export class Online{
  }
  receive(m){
    if(m.kind==='hello'&&this.phase==='waiting'&&!this.foe){
+     this.peerPredict=m.simulation===2;
      this.foe=cleanBuild(m.build);
      if(!this.foe||!index(m.map,9))return this.fail('双方配装版本不兼容，请更新游戏。');
      if(!this.host)this.map=m.map;
@@ -121,10 +144,19 @@ export class Online{
      return;
    }
    if(m.round!==this.round)return;
+   if(m.kind==='endCheck'&&this.phase==='battle'&&typeof m.stamp==='string'&&m.stamp.length<=140){
+     this.peerEnd=m.stamp;this.report();return;
+   }
    if(this.host){
      if(m.kind==='shot'&&this.phase==='arm'&&!this.theirs&&validShot(m.shot)){
        this.theirs=m.shot;this.start();
-     }else if(m.kind==='dash'&&this.phase==='battle'&&this.duel&&!this.duel.result)this.duel.rivalBoost();
+     }else if(m.kind==='dash'&&this.phase==='battle'&&this.duel&&!this.duel.result){
+       if(this.peerPredict){
+         if(!Number.isSafeInteger(m.id)||m.id!==this.ack+1)return;
+         this.ack=m.id;
+       }
+       this.duel.rivalBoost();this.forceSync=true;
+     }
    }else{
      if(m.kind==='go'&&this.phase==='arm'&&this.mine&&validShot(m.shot)&&index(m.seed,4294967296)){
        this.theirs=m.shot;this.run(m.seed);
@@ -146,25 +178,32 @@ export class Online{
    if(this.link.send({kind:'go',shot:this.mine,seed,round:this.round}))this.run(seed);
  }
  run(seed){
+   this.samples=[];this.mineEnd=this.peerEnd=null;this.ack=0;this.forceSync=false;
+   this.flightLead=!this.host&&this.peerPredict?Math.min(.22,(this.rtt||0)/2000):0;
+   this.predictor=this.peerPredict&&!this.host?new Predictor({...this.foe,...this.theirs,remote:this.mine,rival:this.self,seed,round:this.round,arena:this.map},this.rtt):null;
    this.phase='battle';this.last=0;this.lastDash=-1;this.rematchReady=false;
    this.receiver=this.host?null:new Receiver();
    this.duel=this.ops.start({remote:this.theirs,seed,rival:this.foe,round:this.round});
  }
  boost(d){
-   if(this.host)return d.boost();
+   if(this.host){const ok=d.boost();if(ok)this.forceSync=true;return ok}
+   if(this.predictor){
+     const command=this.predictor.press(d);
+     return !!command&&this.link.send({kind:'dash',round:this.round,...command});
+   }
    if(!d.ready||d.t-this.lastDash<.25)return false;
    this.lastDash=d.t;
    return this.link.send({kind:'dash',round:this.round});
  }
  step(d,dt){
-   if(!this.host)return this.receiver.apply(d,dt);
+   if(!this.host)return this.predictor?this.predictor.step(d,dt,this.receiver):this.receiver.apply(d,dt);
    d.step(dt);
-   if(d.result||d.events.length||d.airEvents.length||d.t-this.last>=1/30-1e-6){
-     this.last=d.t;this.link.send({...packet(d),round:this.round});
+   if(this.forceSync||d.result||d.events.length||d.airEvents.length||d.t-this.last>=(this.peerPredict?1/20:1/30)-1e-6){
+     this.forceSync=false;this.last=d.t;this.link.send({...packet(d,this.peerPredict?this.ack:undefined),round:this.round});
    }
  }
  rematch(){
-   this.phase='waiting';this.round++;
+   this.phase='waiting';this.predictor=this.receiver=null;this.round++;
    this.mine=this.theirs=null;this.duel=null;
    this.localReady=false;this.remoteReady=!!this.rematchReady;this.rematchReady=false;
    this.ops.show();this.render();this.ready();

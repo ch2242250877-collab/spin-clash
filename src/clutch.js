@@ -34,7 +34,7 @@ export function counters(d,view,audio){
     }
   }
 }
-export function counterHUD(d){
+export function counterHUD(d,awaiting=false){
   const p=d.player;
   for(const [i,a] of [p,d.enemy].entries()){
     const state=pending[i],tag=tags[i];
@@ -52,16 +52,16 @@ export function counterHUD(d){
   }
   area.hidden=!!d.result||!!d.launch;
   $('fight').classList.toggle('settling',!!d.result);
-  btn.disabled=!d.ready;
+  btn.disabled=awaiting||!d.ready;
   const active=p.counterWindow>0&&!d.result,spent=p.counterTime>0;
   area.classList.toggle('standby',active);
   area.classList.toggle('spent',spent&&!active);
   const dive=!!(d.ready&&!active&&!spent&&(p.rail||p.flying));
   area.classList.toggle('diveReady',dive);
   const seconds=Math.ceil(d.cooldown*10)/10;
-  key.textContent=active?'极限反击':spent?'反击中':dive?'俯冲':d.ready?'突进':p.rpm<=1000?'低转速':seconds.toFixed(1)+'s';
+  key.textContent=active&&awaiting?'已出招':active?'极限反击':spent?'反击中':dive?'俯冲':d.ready?'突进':p.rpm<=1000?'低转速':seconds.toFixed(1)+'s';
   $('count').style.transform='scaleX('+(active?Math.min(1,p.counterWindow/(pending[0].limit||1)):Math.max(0,1-d.cooldown/4))+')';
-  $('cost').textContent=active?'立即强化 · 超时自动反击':spent?'反击不消耗转速':dive?'瞄准对手 · 440 RPM':d.ready?'消耗 440 RPM':p.rpm<=1000?'转速不足':'突进冷却中';
+  $('cost').textContent=active&&awaiting?'反击指令已发出':active?'立即强化 · 超时自动反击':spent?'反击不消耗转速':dive?'瞄准对手 · 440 RPM':d.ready?'消耗 440 RPM':p.rpm<=1000?'转速不足':'突进冷却中';
 }
 export function counterWin(e){
   return e&&e.counter!=null&&e.comeback&&e.finish&&e.counter!==e.victim;

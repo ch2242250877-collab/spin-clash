@@ -47,3 +47,20 @@ body.duelRoom[data-stage=fight] #back i{width:2.6rem}
 body.duelRoom[data-stage=fight] #back:hover{color:#ff916a}
 body.duelRoom[data-stage=fight] #back:hover:after{content:'退出房间';position:absolute;margin-top:8rem;font-size:1.52rem;white-space:nowrap;text-shadow:0 1px 4px #000}
 @media(max-aspect-ratio:9/10){body.duelRoom[data-stage=fight] #back{margin-top:0}body.duelRoom[data-stage=fight] #back:hover:after{display:none}}
+
+#roomNetwork,#netBadge{font-weight:700;font-size:max(11px,1.52rem);font-variant-numeric:tabular-nums;color:#bddeed}
+#roomNetwork{display:flex;gap:.6rem 1.2rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:1.3rem;padding:1rem 1.3rem;background:#071522bf;border-left:.28rem solid #59ceff}
+#netDetail{color:#b7cad9;font-weight:500}
+#netBadge{position:absolute;display:none;z-index:2;left:50%;transform:translateX(-50%);top:calc(4.8% + 8.7rem);white-space:nowrap;background:#07121ddd;border:1px solid #a2ceeb36;border-radius:2rem;padding:.5rem 1.2rem;pointer-events:none}
+body.duelRoom:is([data-stage=fight],[data-stage=arm],[data-stage=flight]) #netBadge{display:block}
+body.duelRoom[data-stage=arm] #netBadge{top:4%}
+:is(#netLabel,#netBadge)[data-quality="流畅"]{color:#70efc2}
+:is(#netLabel,#netBadge)[data-quality="一般"]{color:#ffd178}
+:is(#netLabel,#netBadge):is([data-quality="延迟高"],[data-quality="断线"]){color:#ff956f}
+#netRecovery{position:absolute;inset:0;background:#030913be;backdrop-filter:blur(5px);z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;text-align:center}
+#netRecovery strong{font-size:3.6rem;font-style:italic}
+#netCountdown{font-size:2.1rem;color:#86ddff;font-variant-numeric:tabular-nums}
+#netLeave{font-size:1.9rem;background:#162c3e;border:1px solid #7eacc6;padding:1rem 3rem;min-height:40px;margin-top:1.8rem}
+@media(max-aspect-ratio:9/10){body.duelRoom[data-stage=arm] #netBadge{top:14%}}
+#netCheck{display:block;margin:1.3rem 0 0 auto;font-weight:700;color:#92def8;font-size:max(12px,1.68rem);border-bottom:1px dotted currentColor;padding:.55rem 0}
+#netCheck:disabled{opacity:.55}

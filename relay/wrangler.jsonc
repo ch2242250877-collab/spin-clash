@@ -1,0 +1,9 @@
+{
+  "name": "spin-clash-ice",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "vars": { "ORIGIN": "https://ch2242250877-collab.github.io" },
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 12, "period": 60 } }
+  ]
+}

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: spin-clash-relay
+    runtime: node
+    region: singapore
+    plan: free
+    numInstances: 1
+    rootDir: relay
+    buildCommand: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: NODE_ENV
+        value: production

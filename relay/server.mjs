@@ -129,12 +129,14 @@ export function createRelay({
     clearTimeout(seat.release);
     seat.socket = socket;
     seat.ack = m.ack;
+    seat.forwarded = m.ack;
     room.seats[index] = seat;
     end(prior, 'replaced');
     const paired = open(peer?.socket);
     relay(room, seat, {op: 'seat', paired});
     if (paired) {
       clearTimeout(room.expiry);
+      peer.forwarded = peer.ack;
       relay(room, seat, {op: 'paired', ack: peer.ack});
       relay(room, peer, {op: 'paired', ack: seat.ack});
     }
@@ -157,7 +159,11 @@ export function createRelay({
     // Messages crossing a disconnect may need retransmission. Never store
     // application data here. A rejoining peer tells the sender where to resume.
     seat.sent = Math.max(seat.sent, m.n);
-    if (!peer || m.n <= peer.ack) return;
+    // The sender might still be unaware of a reconnect. Its in-flight
+    // packets can overtake the replay of earlier messages. Only advance
+    // a contiguous stream; 'paired' makes the sender replay the rest.
+    if (!open(peer?.socket) || m.n !== peer.forwarded + 1) return;
+    peer.forwarded = m.n;
     room.activity = performance.now();
     relay(room, peer, {op: 'data', n: m.n, ack: seat.ack, data: m.data});
   }

@@ -1,0 +1,18 @@
+import {build} from 'esbuild';
+import fs from 'node:fs';
+import {fileURLToPath} from 'node:url';
+process.chdir(fileURLToPath(new URL('.',import.meta.url)));
+const name='../index.html';
+const pack=await build({absWorkingDir:process.cwd(),entryPoints:['main.js'],bundle:true,format:'iife',charset:'utf8',target:'es2020',write:false,minify:true,legalComments:'inline'});
+const read=path=>fs.readFileSync(path,'utf8');
+const data=path=>'data:image/webp;base64,'+fs.readFileSync(path).toString('base64');
+const script=pack.outputFiles[0].text.replaceAll(/<\/script/ig,'<\\/script');
+let page=read('index.html').replace('/*STYLE*/',()=>read('style.css').replaceAll('.bits','.kit')+read('garage.css')+read('combat.css')+read('bench.css')+read('locker.css')+read('air.css')+read('room.css')+read('store.css').replace('ROOMS_IMG',()=>data('rooms.webp'))).replace('SPORT_URL',()=>data('sport.webp')).replace('KIT_URL',()=>data('kit.webp')).replace('GLOVE_URL',()=>data('glove.webp')).replace('BG_URL',()=>data('bg.webp'));
+const meta=JSON.parse(read('metal/credits.json'));
+const credits='<details class="credits"><summary>音效来源 · Freesound</summary><p>以下录音均以 <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a> 发布。游戏对原始录音做了剪辑、调音和分层混音。</p>'+Object.entries(meta).map(([url,title])=>'<a href="'+url.replace('magnuSwaker','magnuswaker')+'" target="_blank" rel="noopener noreferrer">'+title.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</a>').join('')+'</details>';
+page=page.replace('<button class="secondary close">知道了',()=>credits+'<button class="secondary close">知道了');
+page=page.replace('</style>',()=>'.credits{font-size:1.48rem;color:#c7d2df;line-height:1.7;margin-top:2rem}.credits summary{cursor:pointer;font-size:1.65rem;font-weight:700}.credits a{color:#ff9a5c;text-underline-offset:.21em}.credits>a{display:block;padding:.55rem 0;border-bottom:1px solid #ffffff1f;color:#d3deed}.credits a:hover{color:#fff}.credits p{margin:.94rem 0}</style>');
+page=page.replace('/*SCRIPT*/',()=>script.replace('LOBBY_AUDIO_MP3',()=>fs.readFileSync('menu.mp3').toString('base64')).replace('FIGHT_AUDIO_MP3',()=>fs.readFileSync('battle.mp3').toString('base64')));
+page=page.replace('</body>',()=>'<template id="three-license">'+read('node_modules/three/LICENSE')+'\n'+read('node_modules/peerjs/LICENSE')+'</template></body>');
+fs.writeFileSync(name,page);
+console.log('Bundled '+name,fs.statSync(name).size);

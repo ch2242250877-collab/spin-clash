@@ -1,0 +1,13 @@
+{
+  "name": "spin-duel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.25.9",
+    "peerjs": "1.5.5",
+    "three": "^0.179.1"
+  }
+}

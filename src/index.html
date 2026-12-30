@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#090d14"><title>极旋对决 · SPIN CLASH</title>
+<style>/*STYLE*/</style>
+</head>
+<body data-stage="lobby">
+<div id="quake"><div id="factory"></div>
+<div id="benchLights"></div>
+<div hidden aria-hidden="true"><img id="sportSource" alt="" src="SPORT_URL"><img id="kitSource" alt="" src="KIT_URL"><img id="gloveSource" alt="" src="GLOVE_URL"></div>
+<canvas id="world"></canvas>
+<canvas id="handArt" aria-hidden="true"></canvas>
+<div id="shade"></div>
+
+<canvas id="vfx"></canvas>
+<section id="load"><span class="speed"></span><strong>极旋对决</strong><small>正在装配陀螺</small></section>
+<div id="game" hidden>
+<header>
+<div class="brand"><svg viewBox="0 0 68 62"><path d="M9 21 28 5h30l-7 9H31l-10 7H9M0 26h42l-9 9H10zM53 19h15L44 43H23l-6-5h20zM29 48h14L28 61z" fill="currentColor"/></svg><div>极旋对决<small>SPIN CLASH</small></div></div>
+<button id="back" class="back" aria-label="返回装配"><i data-i="left"></i>返回装配</button>
+<nav>
+<button id="online" aria-label="双人对战"><b>VS</b>双人对战</button>
+<button id="benchShelf"><i data-i="cabinet"></i>收藏柜</button>
+<div id="wallet"><i data-i="coin"></i><b id="money">600</b><button id="shop"><i data-i="shop"></i>商城</button></div>
+<button class="icon" id="music" title="背景音乐" aria-label="背景音乐" aria-pressed="true"><i data-i="music"></i></button>
+<button class="icon" id="sound" title="关闭声音" aria-label="关闭声音"><i data-i="sound"></i></button>
+<button class="icon" id="help" title="玩法说明" aria-label="玩法说明"><i data-i="help"></i></button>
+<button class="icon" id="fs" title="切换全屏" aria-label="切换全屏"><i data-i="full"></i></button>
+<button class="icon" id="pause" title="暂停对战" aria-label="暂停对战"><i data-i="pause"></i></button>
+</nav>
+</header>
+<section id="lobby" class="screen">
+<section id="bench" aria-label="自由改装"></section>
+<button id="unpin" hidden><i data-i="replay"></i>重置视角</button>
+<div id="drag" aria-label="拖动旋转陀螺"></div>
+<div class="loadout">
+<div class="tag"><span id="classIcon"></span><b id="className"></b><s></s><span class="model" id="classID"></span></div>
+<h1 id="name">赤焰狂刃</h1>
+<div class="stats">
+<div><i data-i="sword"></i>攻击<span class="track"><b></b></span><em></em></div>
+<div><i data-i="shield"></i>防御<span class="track"><b></b></span><em></em></div>
+<div><i data-i="spin"></i>持久<span class="track"><b></b></span><em></em></div>
+</div>
+<div class="rack" role="group" aria-label="选择陀螺">
+<button class="slot"><img alt="赤焰狂刃"><i data-i="check"></i></button>
+<button class="slot"><img alt="玄甲壁垒"><i data-i="check"></i></button>
+<button class="slot"><img alt="流光飓风"><i data-i="check"></i></button>
+</div>
+</div>
+<div class="boutique" id="supply">
+ <div id="supplyTabs" aria-label="商品分类"></div>
+ <div id="sample">
+   <div id="carousel"><canvas width="900" height="530" id="swipeTrail"></canvas>
+    <div id="gripSample" aria-label="拖动查看装备，双击重置视角"></div>
+   </div>
+   <div class="modelCaption"><div class="tag"><span class="speed"></span><b id="offerType"></b><s></s><span class="model" id="article"></span></div><h2 id="skinName"></h2><p id="paintDesc"></p></div>
+ </div>
+ <div id="offers">
+   <div id="collection"></div>
+   <p id="balanceNote"></p>
+   <div class="sale"><button id="tryGear" hidden>免费试战</button><button class="primary" id="purchase"></button></div>
+ </div>
+</div>
+<div class="bottom">
+<button id="field"><img id="preview" alt=""><div><small>对战场地</small><b id="fieldName">熔炉工厂</b></div><i data-i="swap"></i></button>
+<div class="commands"><button id="locker"><i data-i="cabinet"></i>收藏柜<b id="lockerCount" hidden></b></button><button id="tune"><i data-i="tool"></i><span>自由改装</span></button><button id="start" class="primary"><span>开始对战</span><i data-i="go"></i></button></div>
+</div>
+</section>
+<section id="arm" class="screen">
+<div id="faceoff">
+<button id="lineup" title="打开收藏柜，更换出战陀螺"></button>
+<em>VS</em>
+<button id="scout" title="查看双方配装"></button>
+</div>
+<div class="calibrate">
+<div class="tag"><span class="speed"></span>第 <b id="round"></b> 回合<span id="launchVenue"></span></div>
+<h2>准备发射</h2>
+<div class="dial">
+<div class="data"><div><i data-i="angle"></i>落地倾角</div><strong id="angleTxt"></strong></div>
+<div class="ticks"></div>
+<input id="angle" type="range" aria-label="落地倾角" max="30" min="-30" step="1" value="10">
+<div class="ends"><b>−30°</b><b>0°</b><b>+30°</b></div>
+</div>
+<div class="data"><div><i data-i="power"></i>发射力度</div><strong id="powerTxt">0%</strong></div>
+<div class="gauge"><div id="fill"></div><b></b></div>
+<p id="tip">按住蓄力，接近满格时松开发射</p>
+<button id="charge" class="primary"><i data-i="power"></i><span>按住蓄力</span><kbd>空格</kbd></button>
+</div>
+</section>
+<section id="fight" class="screen">
+<div class="hud">
+<div class="player meter"><div class="who"><span class="label">我方</span><b id="me"></b><span class="read"><i data-i="shield"></i><b id="hpText0">100</b> HP</span></div><div class="health"><div id="hp0"></div></div><div class="rpm"><b id="r0">0</b> RPM<span id="dmg0"></span></div></div>
+<div class="time"><b id="timer">30</b><small id="rText">ROUND 01</small></div>
+<div class="cpu meter"><div class="who"><span class="label">对手</span><b id="them"></b><span class="read"><i data-i="shield"></i><b id="hpText1">100</b> HP</span></div><div class="health"><div id="hp1"></div></div><div class="rpm"><b id="r1">0</b> RPM<span id="dmg1"></span></div></div>
+</div>
+<button id="viewMode" aria-label="切换战斗视角"><i data-i="camera"></i><b>自动跟拍</b><kbd>C</kbd><span>右键环视</span></button>
+<div id="stillTools">
+  <div class="freezeTitle"><span class="speed"></span><strong>定格环视</strong><small id="freezeStamp"></small></div>
+  <button id="resumeFrame"><i data-i="go"></i>继续对战<kbd>F</kbd></button>
+  <div class="freezeNote"><span>按住右键拖动环视　·　滚轮缩放</span><span>单指环视　·　双指缩放</span></div>
+</div>
+<div id="impactMeter" hidden><span class="speed"></span><span id="moveLabel">碰撞动能</span><strong id="impactValue">0</strong> mJ</div>
+<div class="burst-area">
+<button id="boost"><div id="count"></div><i data-i="boost"></i><b>突进</b><kbd>空格</kbd></button><small id="cost">消耗 440 RPM</small>
+</div>
+</section>
+<section id="theater" class="screen"><div class="replayLabel"><i data-i="replay"></i>重击回放</div><button class="back" id="quitReplay">返回结算<i data-i="close"></i></button><div id="playline"></div></section>
+<div id="finisher" hidden><section><small></small><div><em></em><strong></strong></div><span>碰撞动能 <b></b> mJ</span><span id="lastBlow"></span></section></div>
+<div id="toast" hidden></div>
+<div id="modal" hidden>
+<section id="room" class="pane" role="dialog" aria-labelledby="roomTitle" hidden>
+ <div class="cap"><span class="speed"></span><h2 id="roomTitle">双人对战</h2><button class="icon" id="roomExit" aria-label="退出房间"><i data-i="close"></i></button></div>
+ <div id="roomScene"><img id="roomMap" alt=""><div><small id="roomMapLabel">房主选择战场</small><h3 id="roomArena"></h3></div><b>1 V 1</b></div>
+ <div class="duo"><div><img id="roomHero" alt=""><div><small id="blueSide">我方</small><strong id="roomName"></strong></div></div><i>VS</i><div><img id="roomRival" alt="" hidden><div><small id="redSide">对手</small><strong id="roomOpponent">等待入场</strong></div></div></div>
+ <div id="roomSetup">
+   <button id="hostRoom" class="primary"><span>创建房间</span><i data-i="go"></i></button>
+   <form id="roomForm"><input id="roomInput" aria-label="房间码" placeholder="输入 8 位房间码" autocomplete="off" spellcheck="false" maxlength="12" autocapitalize="characters"><button>加入房间</button></form>
+ </div>
+ <div id="roomWait" hidden>
+   <div class="roomKey"><small>房间码</small><b id="roomCode"></b><button id="roomCopy">复制邀请</button></div>
+   <button id="roomReady" class="primary" disabled><span>等待对手</span><i data-i="go"></i></button>
+ </div>
+ <p id="roomStatus" role="status" aria-live="polite"></p>
+ <p id="roomPrivacy">仅与信任的好友分享房间码。双方浏览器会直连，同步出战配装、名称和对局数据。</p>
+</section>
+<section id="cabinet" class="pane" role="dialog" aria-label="陀螺收藏柜" hidden></section>
+<section id="inscribe" class="pane" role="dialog" aria-label="管理配装" hidden></section>
+<section id="intel" class="pane" role="dialog" aria-label="对战配装" hidden></section>
+<section id="confirm" class="pane compact" hidden>
+<div class="cap"><span class="speed"></span><h2>购买并装备</h2></div>
+<h3 id="orderName"></h3><p id="orderText"></p>
+<button id="buy" class="primary"><span>确认购买</span><i data-i="go"></i></button><button id="cancelBuy" class="secondary close">取消</button>
+</section>
+<section id="synergies" hidden class="pane"></section>
+<section id="how" class="pane" hidden>
+<div class="cap"><span class="speed"></span><h2>对战指南</h2><button class="icon close" aria-label="关闭"><i data-i="close"></i></button></div>
+<div class="step"><i data-i="spin"></i><div><h3>耐久归零才会倒下</h3><p>HP 代表耐久，RPM 代表转速。转速下降会削弱攻击，耐久耗尽才会倒下。每局最多 30 秒，到时先比剩余耐久，再比转速。下一局自动修复，不损失装备。</p></div></div>
+<div class="step"><i data-i="boost"></i><div><h3>绝地反击，抓住金色信号</h3><p>剩余 1 至 25 HP 时，受到对手撞击才有概率激活反击。血量越低、落后越多、撞击越猛，机会越大。双方每局最多各触发一次。金色按钮亮起时按空格或点「极限反击」可提前强化出击，无视普通突进冷却。倒计时结束会自动出击。落后时若迎面重击命中，就有机会逆转。</p></div></div>
+<div class="step"><i data-i="sword"></i><div><h3>邀请好友对战</h3><p>先选配装和战场，再点大厅的「双人对战」开房。把房间码发给好友，双方准备好后各自拉绳，等两人都松手再一起发射。联机时不能暂停或定格。</p></div></div>
+<div class="step"><i data-i="camera"></i><div><h3>抢上高架，从空中俯冲</h3><p>在云轨天穹压下外圈的弹簧踏板，借力弹上高架，或借跳台和气流腾空。双方高度相差太大时可以上下交错穿过。在空中等「俯冲」亮起，点按钮或按空格抢先落下攻击。</p></div></div>
+<div class="step"><i data-i="camera"></i><div><h3>从任意角度看对战</h3><p>右键拖动环视，滚轮缩放。键盘也可用方向键和加减键。触屏单指环视、双指缩放。松手锁定角度，按 C 恢复自动跟拍，再按可切换侧视和俯视。按 F 或从暂停菜单进入「定格环视」，再按 F 继续。</p></div></div>
+<div class="step"><i data-i="shield"></i><div><h3>打出高动能冲撞</h3><p>迎面加速、让刃尖咬合能提高碰撞动能（mJ），有机会把对手撞散或挑飞。玻璃罩会挡回低飞的陀螺。只有整颗越过罩沿、飞离外圈才算出界，此时扣完剩余耐久。</p></div></div>
+<div class="step"><i data-i="sword"></i><div><h3>选择装备和场地</h3><p>攻击型擅长撞击，防御型抗冲击，持久型转速损耗慢。在「自由改装」里选机体、涂装和分区配色，点爆炸图中的零件即可更换。打开「组合图鉴」查看联动加成。拖动查看，松手固定，点「重置视角」恢复。分区基础色免费。商城里可以免费试战三套主题装备，用对战金币解锁单件或整套。</p></div></div>
+<div class="step"><i data-i="cabinet"></i><div><h3>给陀螺命名，保存多套配装</h3><p>在改装台点「存入收藏」，每套配装都会保留独立的名称、部件、配色和拖尾。准备发射时点我方陀螺可切换收藏，点对手查看双方配装。每次对战都会随机生成对手。</p></div></div>
+<div class="step"><i data-i="angle"></i><div><h3>调倾角，拉满发射</h3><p>拖动滑块或按 A / D 调角度。+10° 容易正面相撞，大倾角更容易绕场，也会损失转速。按住蓄力键或空格，接近满格时松开。也可以在手套上快速向下拉动发射。</p></div></div>
+<div class="step"><i data-i="power"></i><div><h3>抓住时机突进</h3><p>接近对手时按空格或点「突进」，用 440 RPM 换一次冲撞，冷却 4 秒。转速低于或等于 1000 RPM 时无法发动。</p></div></div>
+<div class="step"><i data-i="trace"></i><div><h3>读懂每次碰撞</h3><p>每秒计算 180 次运动。落地偏滑、刃齿朝向和局部摩擦会随对局变化。正面咬合可能锁刃弹射，斜擦能滑刃变向，贴墙后还可能借壁回旋、追击。结算后点「轨迹分析」可查当时的速度、偏角和终结概率。数值来自游戏模拟。</p></div></div>
+<button class="secondary close">知道了</button>
+</section>
+<section id="fields" class="pane" hidden>
+<div class="cap"><span class="speed"></span><h2>选择战场</h2><button class="icon close" aria-label="关闭"><i data-i="close"></i></button></div>
+<div class="field-list">
+<button><img alt=""><div><h3>熔炉工厂</h3><small>拉丝钢面</small><p>抓地和回弹适中，适合正面交锋。</p></div><i data-i="check"></i></button>
+<button><img alt=""><div><h3>雷鸣车间</h3><small>高抓地橡胶</small><p>转弯更急，耗转更快，护栏缓冲更强。</p></div><i data-i="check"></i></button>
+<button><img alt=""><div><h3>极寒冰库</h3><small>低摩擦冰面</small><p>滑行更远，反弹更强，更容易出界。</p></div><i data-i="check"></i></button>
+<button><img alt=""><div><h3>云轨天穹</h3><small>弹簧高架</small><p>压下外圈踏板弹上高轨，在对手上方发动俯冲。</p></div><i data-i="check"></i></button>
+<button><img alt=""><div><h3>熔岩跳台</h3><small>四向跳台</small><p>从坡道外缘切入，越过中心凌空重击。</p></div><i data-i="check"></i></button>
+<button><img alt=""><div><h3>风暴之眼</h3><small>垂直风场</small><p>乘风眼和环形气流起跳，在空中截击。</p></div><i data-i="check"></i></button>
+<button><img alt=""><div><h3>超导磁环</h3><small>电磁加速</small><p>借外圈磁轨提速，切入线圈弹射。</p></div><i data-i="check"></i></button>
+<button><img alt=""><div><h3>霜脊冰桥</h3><small>双向冰坡</small><p>滑上冰脊，从桥顶跃过对手。</p></div><i data-i="check"></i></button>
+<button><img alt=""><div><h3>深海潮汐</h3><small>旋流水压</small><p>借水轮变向，压上喷口凌空反击。</p></div><i data-i="check"></i></button>
+</div>
+</section>
+<section id="paused" class="pane compact" hidden><div class="cap"><span class="speed"></span><h2>对战暂停</h2></div><label class="levels" for="volume"><i data-i="music"></i>音乐<input type="range" id="volume" min="0" max="100" step="1"><output id="volText"></output></label><button class="primary" id="resume"><span>继续对战</span><i data-i="go"></i></button><button class="secondary" id="orbitPause"><i data-i="camera"></i>定格环视 <kbd>F</kbd></button><button class="secondary" id="retry">重新发射</button><button class="secondary home">返回装配</button></section>
+<section id="finish" class="pane compact" hidden>
+<div class="tag" id="verdict"></div>
+<h2 id="result"></h2><p id="why"></p>
+<div class="record"><div><strong id="hits"></strong><small>交锋次数</small></div><div><strong id="energyRecord"></strong><small>峰值动能 · mJ</small></div><div><strong id="elapsed"></strong><small>对战用时</small></div></div>
+<div class="endurance"><span id="myLeft"></span><button id="reviewKits">双方配装</button><span id="theirLeft"></span></div>
+<div class="loot"><div><i data-i="coin"></i><b id="award"></b></div><button id="inspect"><i data-i="trace"></i>轨迹分析</button><button id="replay"><i data-i="replay"></i>重击回放</button></div>
+<button id="next" class="primary"><span>再战一局</span><i data-i="go"></i></button><button class="secondary home">返回装配</button>
+</section>
+<section id="report" class="pane" hidden>
+<div class="cap"><span class="speed"></span><h2>轨迹分析</h2><button class="icon" id="backToResult" aria-label="返回结算"><i data-i="close"></i></button></div>
+<div id="launchStats"></div>
+<div class="telemetry">
+<div class="radar"><canvas id="map" width="720" height="720" aria-label="从发射到所选碰撞的双侧运动轨迹"></canvas><div><span>我方轨迹</span><span>对手轨迹</span></div></div>
+<div class="impactReadout"><div class="stamp"><span id="when"></span><b id="action"></b></div>
+<div class="measure"><strong id="joules"></strong> mJ <span>有效碰撞动能</span></div>
+<div class="splitLine"><span id="impactAxis"></span><span id="slope"></span></div>
+<div class="wounds"><span id="dm0"></span><span id="dm1"></span></div>
+<div class="oddsLabel" id="probTitle">本次碰撞的终结概率</div>
+<div id="odds"></div>
+<p id="clue"></p></div>
+</div>
+<div class="scrub"><button id="prevEvent" aria-label="上一次碰撞"><i data-i="left"></i></button><input id="moment" type="range" min="0" step="1" aria-label="选择碰撞时刻"><button id="nextEvent" aria-label="下一次碰撞"><i data-i="left"></i></button></div>
+<div class="instant"><span>拖动查看每次碰撞</span><b id="currentMoment"></b></div>
+<button class="secondary" id="doneReport">返回结算</button>
+</section>
+</div>
+</div>
+</div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

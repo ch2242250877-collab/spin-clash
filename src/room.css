@@ -1,0 +1,44 @@
+#online{display:none}
+body[data-stage=lobby]:not(.editing):not(.shopping) #online{display:flex;align-items:center;justify-content:center;gap:.85rem;height:5.4rem;padding:0 1.8rem;white-space:nowrap;font-size:1.84rem;font-weight:800;background:linear-gradient(115deg,#0c283df7,#103448e8);border:1px solid #60dbff96;transform:skew(-8deg);box-shadow:inset .36rem 0 #57d7ff}
+#online b,.duo i{font:italic 1000 2.5rem Arial;color:#7de5ff;letter-spacing:-.075em}
+#online:hover{filter:brightness(1.3)}
+#room{width:min(92vw,68rem);padding:3.2rem 3.7rem;max-height:93dvh;overflow:auto;touch-action:pan-y}
+#room .cap{margin-bottom:2.3rem}
+#room .cap h2{font-size:3.68rem}
+#roomExit{margin-left:auto}
+#roomScene,.duo,.duo>div,.roomKey,#roomForm{display:flex;align-items:center}
+#roomScene{position:relative;overflow:hidden;min-height:11rem;padding:2rem;isolation:isolate;justify-content:space-between;background:linear-gradient(95deg,#070e19f2,#0b15221f 66%,#151b2a78);border:1px solid #95bac642}
+#roomMap{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.66;mask-image:linear-gradient(90deg,#0003,#000)}
+#roomScene b{font:italic 900 3rem Arial;color:white;text-shadow:0 1px 7px #112}
+#roomScene h3{font-size:3rem;transform:skewX(-8deg)}
+#room small{font-size:1.52rem;color:#d8e6f4;font-weight:600}
+.duo{justify-content:space-between;margin:2.2rem auto 2.8rem}
+.duo>div{width:44%;border-bottom:.26rem solid #ff7434;gap:.54rem;min-height:8.6rem;overflow:hidden;background:linear-gradient(0deg,#ff913909,transparent)}
+.duo>div:last-child{border-color:#5bdbff;flex-direction:row-reverse;text-align:right;background:linear-gradient(0deg,#40ceff0c,transparent)}
+.duo>div>div{min-width:0;padding:0 .74rem}
+.duo img{width:8rem;height:8rem;object-fit:contain}
+.duo strong{display:block;font-size:2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.7}
+.duo i{color:#fff}
+#room .primary{width:94%;height:6.8rem;margin:2rem auto;font-size:2.51rem}
+#room .primary:disabled{filter:grayscale(.94);opacity:.56;cursor:default;transform:skewX(-10deg)}
+#roomForm,.roomKey{gap:1.4rem;padding:.64rem .68rem .64rem 1.74rem;border:1px solid #829fb56b;background:#071019c9;justify-content:space-between}
+#roomForm:focus-within{border-color:#7de5ff}
+#roomInput{font:bold 2.4rem Arial,sans-serif;letter-spacing:.09em;user-select:text;min-width:0;flex:1;color:white;background:none;border:0;outline:none;text-transform:uppercase}
+#roomInput::placeholder{font-size:1.85rem;letter-spacing:.04em}
+.roomKey button,#roomForm button{min-height:5.4rem;padding:0 2.2rem;font-size:1.94rem;font-weight:800;background:#173c51;color:#baf2ff;white-space:nowrap}
+.roomKey button:hover,#roomForm button:hover{background:#175a7e;color:white}
+#roomCode{font:bold 3.06rem monospace;color:#fff;letter-spacing:.105em;user-select:all}
+#roomStatus{color:#a1eaff;margin:2rem 0 .36rem;font-size:1.7rem}
+#roomPrivacy{font-size:1.46rem;color:#a4b5c7}
+body.linked #pause,body.linked #help,body.linked #orbitPause{display:none!important}
+body.linked #lineup,body.linked #scout{opacity:1;cursor:default}
+body.linked #charge:disabled{filter:grayscale(1)}
+@media(max-aspect-ratio:9/10){
+ body[data-stage=lobby]:not(.editing):not(.shopping) #online{position:absolute;right:0;top:7.8rem;height:4.9rem;z-index:4;font-size:1.82rem;padding:0 1.35rem}
+ #room{padding:2.5rem 2.2rem}
+ #roomCode{font-size:2.4rem}
+ .roomKey button,#roomForm button{padding:0 1.14rem;font-size:1.81rem}
+ .duo img{width:5.8rem;height:5.8rem}
+ .duo strong{font-size:1.75rem}
+ #roomInput{font-size:max(16px,2.4rem)}
+}

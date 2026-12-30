@@ -1,0 +1,164 @@
+#gauntlet,#product{display:block;width:100%;height:auto}
+#pullTip,#reel{display:block;position:absolute;left:-50%;top:0;width:150%;height:auto}
+#partshelf .swatches{grid-template-columns:repeat(5,1fr)}
+#partshelf .swatches button{height:4rem;transform:skew(-7deg)}
+#partshelf .palettes i{height:3.74rem}
+#partshelf .lockPaint{position:absolute;display:flex;align-items:center;justify-content:center;background:#11151cec;width:2.1rem;height:2.1rem;padding:.34rem;color:#fff;right:0;top:0;border-bottom-left-radius:.6rem}
+.shopping #drag,.shopping #vfx,.shopping #shade{display:none}
+.shopping #factory{opacity:.16}
+.shopping #world{visibility:hidden}
+.shopping.showCoat #world{visibility:visible}
+.shopping header{top:3.7%;left:5%;right:5%}
+.shopping #back:after{content:'装备商城';margin-left:1.45rem;padding-left:2.4rem;border-left:1px solid #ffffff48;color:#ff8346;font-size:2.3rem;font-weight:950;transform:skew(-9deg)}
+.shopping #toast{top:4%}
+.shopping #supply{display:grid;inset:13.7% 5% 5.5%;width:auto;transform:none;grid-template-columns:56% 41%;column-gap:3%;grid-template-rows:9% minmax(0,1fr);row-gap:3%;--wire:#b2c6de3b;--ink:#ff6217}
+#supplyTabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--wire);border-bottom:1px solid var(--wire);padding:0 .9rem}
+#supplyTabs button{color:#c1ccd7;font-size:2.05rem;font-weight:770;position:relative}
+#supplyTabs button:before{position:absolute;content:"";inset:0;transform:skew(-14deg);border-left:1px solid var(--wire);z-index:-1}
+#supplyTabs button:last-child:before{border-right:1px solid var(--wire)}
+#supplyTabs button[aria-pressed=true]{color:white;font-weight:950}
+#supplyTabs button[aria-pressed=true]:before{background:linear-gradient(106deg,#ad3714,#f95d17);box-shadow:inset 0 -.36rem #ffab66}
+#supplyTabs button:not([aria-pressed=true]):hover{color:var(--warm);background:#fff1}
+#sample{position:relative;display:flex;flex-direction:column;overflow:hidden}
+#sample:before,#sample:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
+#sample:before{background:radial-gradient(ellipse at 48% 42%,color-mix(in srgb,var(--ink) 35%,transparent),transparent 65%)}
+#sample:after{background-image:linear-gradient(#a5c7eb14 1px,transparent 1px),linear-gradient(90deg,#a5c7eb14 1px,transparent 1px);background-size:5rem 5rem;mask-image:radial-gradient(ellipse at 51% 47%,black 27%,transparent 74%)}
+#carousel{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#gripSample{position:absolute;left:16%;width:min(118%,84vh);top:52%;transform:translateY(-50%) rotate(-6deg);filter:drop-shadow(.5rem 2.8rem 2.8rem #030507ad)}
+#supply[data-kind=glove] #gripSample{left:0%;width:min(103%,82vh)}
+#swipeTrail{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.modelCaption{padding:0 2rem 1.3rem;position:relative;pointer-events:none}
+#supply #skinName{margin:1.26rem 0 1rem;font-size:5.46rem;letter-spacing:.02em}
+#supply #paintDesc{margin:0;color:#ced9e2;font-size:1.85rem;line-height:1.4}
+#offers{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--wire);padding:1rem 1.1rem .6rem 3.45rem}
+#supply #collection{width:100%;flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:1.02rem;min-height:0}
+#supply #collection button{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:.5rem;background:radial-gradient(ellipse at 55% 100%,color-mix(in srgb,var(--ink) 23%,#131d29),#111821e6 90%);padding:.7rem 1.27rem 1rem;min-height:0;overflow:hidden;border-radius:.59rem}
+#supply #collection button:hover{filter:brightness(1.19)}
+#supply #collection button[aria-pressed=true]{border-color:#ff7d35;box-shadow:inset 0 0 2rem #ff7b3e22,0 0 0 1px #ff7d35}
+#supply #collection button[aria-pressed=true]:after{content:'';position:absolute;top:0;right:0;border:solid transparent .94rem;border-color:#ff7d35 #ff7d35 transparent transparent}
+#supply #collection img{width:100%;height:0;min-height:0;flex:1;object-fit:contain}
+#supply #collection strong{width:100%;font-size:1.72rem;line-height:1.15;flex-direction:row;justify-content:space-between;white-space:nowrap;gap:.3rem}
+#supply .price{font-size:1.78rem;gap:.37rem}
+#supply .price small,#supply .price em{font:700 1.42rem "Microsoft Yahei",sans-serif}
+#supply .price em{color:#7bf8cd}
+#supply[data-kind=trail] #collection img{transform:scale(1.57) translateY(-5%)}
+#supply .price i{width:1.93rem;height:1.93rem}
+#supply #balanceNote{font-size:1.55rem;margin:1.5rem 0;line-height:1.45;text-align:center;color:#c7d5e3}
+#supply #purchase{width:97%;align-self:center;margin:0;height:6.35rem;flex-shrink:0}
+@media(min-aspect-ratio:21/10){
+ .shopping #supply,.shopping header{left:10%;right:10%}
+ #gripSample{left:23%;width:88vh}
+}
+@media(max-aspect-ratio:12/10){
+ #supply #collection button{padding:.6rem}
+ #supply #collection strong{font-size:1.59rem}
+ #offers{padding-left:1.4rem}
+}
+@media(max-aspect-ratio:9/10){
+ #partshelf .swatches{grid-template-columns:repeat(3,1fr);align-content:center;gap:1.48rem}
+ #partshelf .swatches button{height:min(5rem,4.2vh)}
+ #partshelf .palettes i{height:2.75rem}
+ .shopping #supply{inset:9.15% 4% 3.1%;grid-template-columns:100%;grid-template-rows:6.8% 43% minmax(0,1fr);row-gap:1.6%}
+ .shopping header{top:1.8%;left:4%;right:4%}
+ .shopping #back:after{font-size:1.93rem;padding-left:1.23rem;margin-left:.45rem}
+ .shopping #back{font-size:1.7rem}
+ .shopping #fs{display:none}
+ .shopping #toast{top:50%;font-size:1.77rem}
+ #supplyTabs{padding:0 .36rem}
+ #supplyTabs button{font-size:1.56rem}
+ #offers{border-left:none;border-top:1px solid var(--wire);padding:1.56rem .1rem 0}
+ #supply #collection{grid-template-columns:repeat(4,minmax(0,1fr));gap:.78rem;grid-template-rows:repeat(2,minmax(0,1fr))}
+ #supply[data-kind=launcher] #collection{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #supply[data-kind=launcher] #collection strong{flex-direction:row;justify-content:space-around}
+ #supplyTabs button[data-kind=tint]{font-size:1.44rem}
+ #supply #collection button{padding:.4rem;gap:.32rem}
+ #supply #collection strong{flex-direction:column;font-size:1.52rem;gap:.32rem}
+ #supply .price{font-size:1.54rem}
+ #supply[data-kind=trail] #collection img{transform:scale(1.13)}
+ #supply #balanceNote{margin:1rem 0;font-size:1.45rem}
+ #supply #purchase{height:min(6.85rem,7.1vh);font-size:2.35rem}
+ #gripSample{left:20%;width:min(118%,58vh);top:51%}
+ #supply[data-kind=glove] #gripSample{left:10%;width:min(94%,53vh)}
+ #supply #skinName{font-size:3.74rem;margin:.8rem 0 0}
+ #supply #paintDesc{font-size:1.44rem;padding-top:.74rem}
+ .modelCaption{padding:0 1rem .3rem}
+ .modelCaption .tag{font-size:1.55rem}
+ #supply .modelCaption .model{font-size:1.33rem}
+ #carousel{overflow:hidden}
+}
+:root{--rooms:url('ROOMS_IMG')}
+body[data-map="3"],body.shopping:has(#supply[data-series="0"]){--scan:0.3%}
+body[data-map="4"],body.shopping:has(#supply[data-series="1"]){--scan:50%}
+body[data-map="5"],body.shopping:has(#supply[data-series="2"]){--scan:99.7%}
+body:is([data-map="3"],[data-map="4"],[data-map="5"],[data-map="6"],[data-map="7"],[data-map="8"],.shopping:has(#supply[data-kind=set])) #factory{background-image:var(--rooms);background-size:max(100%,188vh) 304%;background-position:61% var(--scan);background-repeat:no-repeat;filter:none!important}
+body.shopping:has(#supply[data-kind=set]) #factory{opacity:.49}
+#supplyTabs{grid-template-columns:repeat(7,minmax(0,1fr))}
+.sale{display:flex;gap:2em;align-items:center;justify-content:center;margin:0 .55rem}
+.sale #tryGear{font-weight:800;font-size:2.07rem;align-self:stretch;flex:0 0 31%;transform:skew(-9deg);background:#17202bd9;box-shadow:inset 0 0 0 .18rem #cfe7ffc2}
+.sale #tryGear:hover{color:#ff9c5b}
+#supply[data-kind=set] #purchase{font-size:2.15rem}
+#supply[data-kind=set] #collection{grid-template-columns:1fr}
+#supply[data-kind=set] #collection button{display:flex;flex-direction:row;padding-right:2rem}
+#supply[data-kind=set] #collection button img{height:100%;max-width:43%}
+#supply[data-kind=set] #collection strong{flex:1;font-size:2.35rem}
+#supply[data-kind=set] #gripSample{width:min(106%,65vh);left:24%;top:34%;transform:translateY(-50%)}
+#supply[data-kind=set] .modelCaption{filter:drop-shadow(0 .3rem .4rem #06080b)}
+#supply[data-kind=glove] #gripSample{left:2%}
+#supply[data-kind=trail] #collection button{flex-direction:row;padding:.7rem}
+#supply[data-kind=trail] #collection button img{height:100%;max-width:54%;transform:scale(1.23)}
+#supply[data-kind=trail] #collection button strong{width:46%;flex-direction:column;gap:.75rem}
+#partshelf .paintBase{grid-template-columns:repeat(4,minmax(0,1fr))}
+#partshelf .paintBase i:first-child{height:2.75rem}
+#partshelf .paintBase i:last-child:not(:first-child){top:.06rem}
+@media(max-aspect-ratio:9/10){
+ #supplyTabs button,#supplyTabs button[data-kind=tint]{font-size:1.44rem}
+ #supplyTabs button[data-kind=tint]{font-size:1.28rem;letter-spacing:-.04em}
+ #supply[data-kind=launcher] #collection,#supply[data-kind=trail] #collection{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #supply[data-kind=launcher] #collection strong{flex-direction:column}
+ #supply[data-kind=trail] #collection{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #supply[data-kind=trail] #collection button{flex-direction:column}
+ #supply[data-kind=trail] #collection button img{height:0;max-width:100%;transform:scale(1.40)}
+ #supply[data-kind=trail] #collection button strong{width:100%;gap:.36rem;font-size:1.38rem}
+ #supply[data-kind=set] #collection{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+ #supply[data-kind=set] #collection button{flex-direction:column;padding:.6rem .4rem 1.65rem}
+ #supply[data-kind=set] #collection button img{height:0;max-width:100%}
+ #supply[data-kind=set] #collection strong{flex:0;font-size:1.84rem;gap:1rem}
+ #supply[data-kind=set] #gripSample{width:min(109%,47vh);left:25%;top:33%}
+ #partshelf .paintBase i:first-child{height:2.17rem}
+ #partshelf .paintBase i:last-child:not(:first-child){height:1.72rem;width:1.72rem}
+ #partshelf .paintBase button{gap:.21rem}
+ #partshelf .swatches button{height:min(4rem,3.3vh)}
+ #supply[data-kind=glove] #gripSample{left:8%}
+ .sale #tryGear{font-size:1.9rem}
+}
+#supply[data-kind=set] .sale{gap:3.2rem}
+#supply[data-kind=set] .sale #purchase{flex:1 1 auto;min-width:0;width:auto;gap:.8rem}
+#supply[data-kind=set] #gripSample{top:42%}
+#supply[data-kind=set] #offers{background:linear-gradient(90deg,#06090cc2,#090e16bc);padding:1.15rem 1.7rem 1.4rem 2.3rem}
+#supply[data-kind=set] #sample{background:linear-gradient(0deg,#06090cca,transparent 38%)}
+#supply[data-kind=set] .sale:has(#purchase:disabled) #tryGear{background:linear-gradient(100deg,#e5410c,#ff802b);box-shadow:inset 0 .16rem #ffbf77;flex-basis:42%}
+#supply[data-kind=set] .sale #purchase:disabled{font-size:1.87rem;opacity:1;background:#17202be6;color:#dfdfdf}
+#supply[data-kind=set] .sale #purchase:disabled:before{opacity:.35}
+#supply[data-kind=set] #balanceNote{color:#eaeff6}
+#supplyTabs button[aria-pressed=true]{background:linear-gradient(115deg,#c93d08,#fc621b)}
+#supplyTabs button[aria-pressed=true]:before{z-index:-1}
+#supplyTabs{background-color:#070b119e}
+@media(max-aspect-ratio:9/10){
+ #supply[data-kind=set] #gripSample{top:42%;width:min(109%,43vh)}
+ #supply[data-kind=set] #offers{padding:1.3rem 1rem .55rem}
+ #supply[data-kind=set] .sale{gap:2.7rem}
+ #supply[data-kind=set] .sale #purchase{font-size:1.89rem}
+ #supply[data-kind=set] .sale #purchase:disabled{font-size:1.61rem}
+}
+body.shopping #supply #sample #gripSample{position:absolute;inset:0;width:100%;height:100%;transform:none;cursor:grab;touch-action:none;filter:none}
+body.shopping #supply #gripSample:active{cursor:grabbing}
+body.shopping #supply #gripSample:after{content:'拖动旋转  ·  双击重置';position:absolute;bottom:1%;right:2%;font-size:1.4rem;color:#c3d3df;text-shadow:0 .15rem .4rem #000;pointer-events:none}
+body.shopping #supply #gripSample:active:after{opacity:.28}
+body:is([data-map="4"],[data-map="5"]):is([data-stage=arm],[data-stage=fight],[data-stage=replay]) #quake #factory{filter:brightness(.61) saturate(.71) blur(2.2px)!important}
+#handArt{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+body[data-stage=arm] #handArt,body.toss #handArt,body.shopping:has(#supply:is([data-kind=set],[data-kind=glove])) #handArt{display:block}
+body.shopping #supply:is([data-kind=glove],[data-kind=set]) #gripSample:after{content:'拖动调角  ·  双击重置'}
+body[data-map="6"]{--scan:0.3%;--tone:68deg}
+body[data-map="7"]{--scan:99.7%;--tone:168deg}
+body[data-map="8"]{--scan:0.3%;--tone:-30deg}
+body:is([data-map="6"],[data-map="7"],[data-map="8"]):not(.shopping) #quake #factory{filter:brightness(.69) saturate(.84) hue-rotate(var(--tone)) blur(2px)!important}
